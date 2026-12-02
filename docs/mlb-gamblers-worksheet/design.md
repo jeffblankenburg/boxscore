@@ -14,9 +14,10 @@ offseason planning — see `[[mlb-offseason-quiet-by-design]]`.
 
 ## Decisions (locked 2026-12-01)
 
-1. **Pricing — monthly is the hero.** $22.99/mo headline, with $5.99/week (low
-   commitment) and a ~$109 season pass (best value) as alternates. The band is
-   validated against the market (see Pricing).
+1. **Pricing — monthly is the hero.** $22.99/mo headline with a ~$109 season
+   pass (best value). **Weekly deferred** (Jeff, 2026-12-02): launch SKUs are
+   monthly + season, each in All-Access and Single-Team scope. Band validated
+   against the market (see Pricing).
 2. **SKU — the worksheet is THE premium MLB product** (it absorbs/replaces the
    `/mlb/predictions` paid tier; predictions become a feature inside it). Offered
    in two **scopes**, not two confusing products: **All-Access** (every game)
@@ -30,8 +31,68 @@ offseason planning — see `[[mlb-offseason-quiet-by-design]]`.
    barrel%, xwOBA, pitcher whiff%) are what make the HR list and the deviation
    engine honest (luck-vs-real) instead of gambler's-fallacy "due."
 
-Open items still to decide: email cadence (two-pass vs single), odds-display
-rights, exact launch timing.
+Open items still to decide: odds-display rights, exact launch timing. (Email
+cadence is resolved — see Delivery + the `worksheet-scheduler.ts` backtest.)
+
+---
+
+## Roadmap & priorities
+
+Four workstreams; **new scope drops into one of them.** Sequenced so the cheap
+decisions that *define* the product come before the expensive builds, and the
+content (the only real risk) is proven before we build billing around it. The
+recurring insight: **the billing/access items extend the Stripe paywall plumbing
+already in the codebase** (checkout, webhooks, entitlements, settings,
+cancel/refund, lifecycle emails) — config + UI, not new infra.
+
+- **A · Product & content** — the worksheet itself.
+- **B · Delivery & infra** — how it's generated and sent.
+- **C · Access & billing** — SKUs, trials, coupons, entitlements, email volume.
+- **D · Growth & social** — the funnel.
+
+**Done:** send-batching scheduler + full-2025 backtest (B) —
+`worksheet-scheduler.ts`, `scripts/worksheet-schedule-backtest.ts`.
+
+### Now — define the product (decisions/mockups, not builds; each unblocks real work)
+- **A · Baseline digest mockup** — a real HTML sample of the email. Defines
+  content, web layout, and what's teasable on social. Highest leverage; next up.
+- **C · Finalize SKUs** — lock the matrix (below) + the **sport × scope × period**
+  entitlement model before any Stripe wiring.
+- **B · Email-sending recommendation** — batched per-wave sends, Resend limits
+  (`[[resend-batch-whole-batch-422]]`), Queues/Workflow. Gates the send pipeline.
+- **D · Social strategy** — what replaces the current pregame posts (already
+  offseason-silent, so no fire drill; needed by spring).
+
+### Next — prove the content is worth $20 (the long pole / the real risk)
+- **A · Deviation engine + stat surfacing** against 2025 `historical_boxscores` —
+  turns the mockup into a populated sample. If the signals aren't interesting,
+  nothing downstream matters; everything else is plumbing we've shipped before.
+
+### Then — build to launch (mostly EXTENDS the existing Stripe paywall)
+- **C · SKU implementation** — Stripe products/prices for the 4 SKUs + Ultimate.
+- **C · Free trial** (#2) — Stripe `trial_period_days`; card authorized, charged
+  after 7 days. Native, low effort.
+- **C · Coupons / comps** (#1) — Stripe promotion codes for a free month, **plus**
+  a no-card comp path (grant entitlement without a subscription).
+- **C · Web worksheet page + email-volume controls** (#4) — gated `/mlb/worksheet`
+  + a preferences UI to throttle sends; the volume model is the per-slot/team
+  opt-in already designed in the scheduler, so the build is UI + send filter.
+- **B · Generation + send pipeline** — wire scheduler → worksheet build → send
+  (per the email recommendation); production-harden (DH/rain re-planning).
+
+### Spring / ongoing
+- **D · Execute** the social funnel. **A · Statcast Phase 2** (the moat).
+
+### SKU matrix (no weekly for now)
+| Scope | Monthly | Season |
+|---|---|---|
+| MLB All-Access | ~$22.99 | ~$109 |
+| MLB Single-Team | ~$12.99 | ~$59 |
+
+Plus a future **Ultimate** (all sports, all games) once multi-sport worksheets
+exist — priced well above single-sport all-access (cf. the home-page "all-access
+~5× a single sport" note). Entitlement model is **sport × scope × period** so
+multi-sport and Ultimate slot in without rework; **MLB ships first.**
 
 ---
 
@@ -196,6 +257,10 @@ Principles: mobile-email-first, dense but hierarchical, restrained edge glyphs
 ---
 
 ## Pricing (grounded in 2026 market rates)
+
+> Active launch SKUs are **monthly + season only** (weekly deferred, 2026-12-02);
+> the weekly figures below are retained as market-band rationale. See the Roadmap
+> SKU matrix for the shipping set.
 
 | Service | Price | Category |
 |---|---|---|
