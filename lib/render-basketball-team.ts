@@ -110,7 +110,7 @@ function renderHeading(data: BasketballTeamData): string {
 
 function renderStandings(data: BasketballTeamData, web: boolean, league: BasketballTeamData["sport"]): string {
   if (!data.conference || data.conference.entries.length === 0) return "";
-  const sorted = [...data.conference.entries].sort(compareBasketballStanding);
+  const sorted = [...data.conference.entries].sort((a, b) => compareBasketballStanding(a, b, league));
   const rows = sorted.map((e, i) => renderStandingsRow(e, i + 1, e.team.id === data.espnId, web, league)).join("");
   const suffix = data.isPreseason ? " Standings (Preseason)" : " Standings";
   return `

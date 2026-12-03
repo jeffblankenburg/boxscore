@@ -571,13 +571,19 @@ function renderTotalsRow(team: BasketballBoxTeam): string {
 // with an identical record keep ESPN's order (stable sort), preserving its
 // official head-to-head tiebreak. Shared by the league digest and the team
 // page so both order standings the same way.
-export function compareBasketballStanding(a: BasketballStandingsEntry, b: BasketballStandingsEntry): number {
-  const seedA = a.stats.playoffSeed?.value;
-  const seedB = b.stats.playoffSeed?.value;
-  // Only trust the seed when it actually distinguishes the two — ESPN has been
-  // seen handing the same seed to multiple teams early season, so an equal seed
-  // falls through to the record tiebreakers below.
-  if (seedA && seedB && seedA !== seedB) return seedA - seedB;
+export function compareBasketballStanding(a: BasketballStandingsEntry, b: BasketballStandingsEntry, league?: BasketballLeague): number {
+  // Pro leagues (NBA/WNBA): trust ESPN's playoff seed once assigned late season.
+  // College: ESPN populates a projected/ranking `playoffSeed` (distinct 1..N)
+  // that does NOT track the standings win% — Dec 2026 Big Ten seeded Illinois
+  // (7-1, .875) 8th, below 6-2 teams — so college must sort by record, not seed.
+  if (!league || !isCollege(league)) {
+    const seedA = a.stats.playoffSeed?.value;
+    const seedB = b.stats.playoffSeed?.value;
+    // Only trust the seed when it actually distinguishes the two — ESPN has been
+    // seen handing the same seed to multiple teams early season, so an equal seed
+    // falls through to the record tiebreakers below.
+    if (seedA && seedB && seedA !== seedB) return seedA - seedB;
+  }
   const pct = (b.stats.winPercent?.value ?? 0) - (a.stats.winPercent?.value ?? 0);
   if (pct !== 0) return pct;
   const wins = (b.stats.wins?.value ?? 0) - (a.stats.wins?.value ?? 0);
@@ -586,7 +592,7 @@ export function compareBasketballStanding(a: BasketballStandingsEntry, b: Basket
 }
 
 function renderConference(conf: BasketballConferenceStandings, web: boolean, league: BasketballLeague): string {
-  const sorted = [...conf.entries].sort(compareBasketballStanding);
+  const sorted = [...conf.entries].sort((a, b) => compareBasketballStanding(a, b, league));
 
   // No inner caption — the section's h2 ("Eastern Conference Standings")
   // already labels the table; a repeated <h3> here was a double header.
