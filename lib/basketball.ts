@@ -248,6 +248,42 @@ export async function fetchAthleteStatsRaw(
   );
 }
 
+// Per-athlete season statistics (core API). The byathlete feed above only lists
+// near-qualified players (min ~12 GP observed in Dec 2026 NBA — it returned 315
+// of ~450 players), so injured / limited-minute players are absent and render
+// blank on a team page even though they've played. This endpoint returns a
+// complete season line for ANY athlete regardless of games played — used to
+// backfill the roster members byathlete drops. Safe to 404 (team page just
+// leaves that player blank, as before).
+export async function fetchAthleteSeasonStatsRaw(
+  league: BasketballLeagueSlug,
+  athleteId: string,
+  season: number,
+  seasonType: number = 2,
+): Promise<unknown> {
+  return getJson(
+    `https://sports.core.api.espn.com/v2/sports/basketball/leagues/${espnSlugFor(league)}` +
+    `/seasons/${season}/types/${seasonType}/athletes/${athleteId}/statistics?lang=en&region=us`,
+  );
+}
+
+// Flatten the core-API statistics splits into the same {name: number} shape the
+// byathlete feed yields (avgPoints, avgRebounds, gamesPlayed, fieldGoalPct, …)
+// so a backfilled player renders identically to one sourced from byathlete.
+export function parseAthleteSeasonStats(raw: unknown): Record<string, number> {
+  const cats = (raw as {
+    splits?: { categories?: Array<{ stats?: Array<{ name?: string; value?: number }> }> };
+  })?.splits?.categories ?? [];
+  const out: Record<string, number> = {};
+  for (const c of cats) {
+    for (const s of c.stats ?? []) {
+      const name = String(s.name ?? "");
+      if (name && typeof s.value === "number") out[name] = s.value;
+    }
+  }
+  return out;
+}
+
 // League-wide transaction feed. One row per transaction (signings, waivers,
 // trades, coaching moves). ESPN puts the player/coach name inside the
 // human-readable `description` text rather than a separate field — the

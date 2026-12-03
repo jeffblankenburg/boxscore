@@ -22,6 +22,8 @@ import {
   extractAthletes,
   reconcileAthletes,
   teamGamesPlayedByAbbr,
+  fetchAthleteSeasonStatsRaw,
+  parseAthleteSeasonStats,
   type AthleteRecord,
   type BasketballScoreboardEvent,
   type BasketballConferenceStandings,
@@ -203,6 +205,31 @@ export async function loadBasketballTeamData(
     // Fallback: the athlete feed filtered by team abbreviation — players with
     // stats only, no jersey/position/injury, but the digest still renders.
     roster = extractTeamAthletes(athletes, espn.abbr);
+  }
+  // ESPN's byathlete feed only lists near-qualified players (min ~12 GP), so a
+  // rostered player who HAS played (injured / limited minutes) is absent from
+  // statsById and renders blank — "as if they never stepped on the court." Backfill
+  // those from the per-athlete core API, which returns a complete season line
+  // regardless of games played. Best-effort + parallel; bounded to the handful
+  // byathlete omits, and a failed fetch leaves that player blank as before.
+  const needStats = roster.filter((p) => p.id && Object.keys(p.stats).length === 0);
+  if (needStats.length) {
+    const season = seasonFor(sport, date);
+    const filled = await Promise.all(
+      needStats.map(async (p) => {
+        try {
+          const s = parseAthleteSeasonStats(await fetchAthleteSeasonStatsRaw(sport, p.id, season));
+          return [p.id, Object.keys(s).length ? s : null] as const;
+        } catch {
+          return [p.id, null] as const;
+        }
+      }),
+    );
+    const byId = new Map(filled);
+    for (const p of roster) {
+      const s = byId.get(p.id);
+      if (s) p.stats = s;
+    }
   }
   roster.sort((a, b) => (b.stats.avgPoints ?? -1) - (a.stats.avgPoints ?? -1));
 
