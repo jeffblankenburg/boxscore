@@ -48,10 +48,6 @@ export function linkAnchor(path: string, inner: string, web: boolean, webClass: 
     : `<a class="${emailClass}" href="${escapeHtml(EMAIL_LINK_BASE + path)}" style="color:inherit;text-decoration:none">${inner}</a>`;
 }
 
-// Defense tables in college can list 20+ tacklers; cap them so a 60-game
-// Saturday email stays merely long, not absurd. Offensive groups are short
-// enough (ESPN only lists players with a stat line) to show in full.
-const DEFENSE_ROW_CAP = 8;
 
 // An upset flags when an unranked team beats a ranked one, or a team beats
 // another ranked at least this many spots higher. Tunable single knob.
@@ -822,7 +818,6 @@ function renderTeamBox(t: FootballTeamBox, league: FootballLeague, web: boolean)
     ["TOT", "SOLO", "SACK", "TFL", "PD"],
     [...t.defense]
       .sort((a, b) => b.tackles - a.tackles)
-      .slice(0, DEFENSE_ROW_CAP)
       .map((p) => [
         nm(p),
         p.tackles,
