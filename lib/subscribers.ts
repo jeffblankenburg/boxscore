@@ -436,6 +436,20 @@ export async function unsubscribeSubscriber(
 }
 
 /**
+ * Reactivates an unsubscribed subscriber when they turn a subscription on
+ * from /settings. They're already authenticated (magic-link session), so
+ * re-confirming ownership of the inbox isn't required. No-ops if already active.
+ */
+export async function reactivateSubscriber(id: string): Promise<void> {
+  const { error } = await supabaseAdmin()
+    .from("subscribers")
+    .update({ status: "active" as const, unsubscribed_at: null })
+    .eq("id", id)
+    .eq("status", "unsubscribed");
+  if (error) throw new Error(`reactivateSubscriber: ${error.message}`);
+}
+
+/**
  * By-email lookup variant used by the Resend webhook. Email is the only
  * identifier we get in a bounce/complaint payload. Returns null if no
  * subscriber matches OR if the subscriber is already unsubscribed (so we

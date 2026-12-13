@@ -16,6 +16,7 @@ import {
   setTeamSubscription as upsertTeamSubscription,
   setConferenceSubscription as upsertConferenceSubscription,
 } from "@/lib/email-subscriptions";
+import { reactivateSubscriber } from "@/lib/subscribers";
 import { getSportById } from "@/lib/sports";
 import { findTeam, type Sport } from "@/lib/teams";
 import { findConferenceBySlug } from "@/lib/sports/football/conferences";
@@ -73,6 +74,7 @@ export async function setSportSubscription(formData: FormData) {
   }
 
   await setLeagueSubscription(session.subscriber_id, sport.id, next === "on");
+  if (next === "on") await reactivateSubscriber(session.subscriber_id);
   // revalidate (not redirect) so a toggle doesn't bounce off the active tab.
   revalidatePath("/settings");
 }
@@ -124,6 +126,7 @@ export async function setTeamSubscription(formData: FormData) {
   }
 
   await upsertTeamSubscription(session.subscriber_id, sport.id, team.slug, next === "on");
+  if (next === "on") await reactivateSubscriber(session.subscriber_id);
   revalidatePath("/settings");
 }
 
@@ -173,5 +176,6 @@ export async function setConferenceSubscription(formData: FormData) {
   }
 
   await upsertConferenceSubscription(session.subscriber_id, sport.id, confSlug, next === "on");
+  if (next === "on") await reactivateSubscriber(session.subscriber_id);
   revalidatePath("/settings");
 }
