@@ -9,11 +9,11 @@
 // move to enforce mode.
 const cspReportOnly = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://static.getclicky.com https://us-assets.i.posthog.com https://va.vercel-scripts.com https://cdn.vercel-insights.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://static.getclicky.com https://us-assets.i.posthog.com https://va.vercel-scripts.com https://cdn.vercel-insights.com https://kytheros.app",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://vitals.vercel-insights.com https://in.getclicky.com https://api.actionnetwork.com",
+  "connect-src 'self' https://us.i.posthog.com https://us-assets.i.posthog.com https://vitals.vercel-insights.com https://in.getclicky.com https://api.actionnetwork.com https://kytheros.app",
   // 'self' (not 'none') so first-party admin tools can iframe our own pages
   // — e.g. /admin/preview embeds /admin/preview/[sport]/frame. Cross-origin
   // framing (clickjacking) is still blocked.

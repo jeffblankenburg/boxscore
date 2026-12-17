@@ -16,6 +16,7 @@
 // revisits a finished puzzle later the same day.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Script from "next/script";
 import { useResetAtMidnightET } from "@/lib/games/use-reset-at-midnight-et";
 import { prevDay } from "@/lib/dates";
 import {
@@ -347,6 +348,30 @@ function HintIcon({ hint }: { hint: Guess["hint"] }) {
   );
 }
 
+// ─── Games carousel ──────────────────────────────────────────────
+
+// kytheros.app runs a cross-promo network of daily games: each member shows
+// a row of the others on its results screen and gets listed in theirs. The
+// script defines <games-carousel> (shadow DOM, themed via --gc-* custom
+// properties in time-machine.css). Card links carry click tracking, so the
+// element renders them; we don't build our own row from the API.
+const CAROUSEL_URL = "https://boxscore.email/games/time-machine";
+
+function GamesCarousel() {
+  return (
+    <>
+      <Script src="https://kytheros.app/carousel.js" strategy="afterInteractive" />
+      <games-carousel
+        className="tm-end-carousel"
+        game="Time Machine"
+        link={CAROUSEL_URL}
+        image="https://boxscore.email/timemachine_icon.png"
+        description="Guess the year of a real MLB box score. Six tries, higher / lower hints. A daily puzzle from boxscore."
+      />
+    </>
+  );
+}
+
 // ─── End screen ──────────────────────────────────────────────────
 
 function EndScreen({
@@ -445,6 +470,8 @@ function EndScreen({
       <p className="tm-end-tomorrow">
         New game tomorrow. Resets at midnight ET.
       </p>
+
+      <GamesCarousel />
     </section>
   );
 }

@@ -251,6 +251,30 @@
   color: var(--text-muted);
 }
 
+/* kytheros <games-carousel>. Its row lives in a shadow root, so it's styled
+   only through these --gc-* properties; values mirror .tm-end-stat cards and
+   the "Show box score" label so the row reads as part of this screen. */
+.tm-end-carousel {
+  display: block;
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+  text-align: left;
+  --gc-bg:           var(--bg-paper);
+  --gc-border:       1px solid var(--border-strong);
+  --gc-radius:       6px;
+  --gc-name:         var(--text-primary);
+  --gc-name-font:    700 15px/1.15 'Source Sans 3', 'Segoe UI', Helvetica, Arial, sans-serif;
+  --gc-muted:        var(--text-muted);
+  --gc-kick-font:    13px/1.2 'Source Sans 3', 'Segoe UI', Helvetica, Arial, sans-serif;
+  --gc-head:         var(--text-secondary);
+  --gc-head-font:    700 13px/1.25 'Source Sans 3', 'Segoe UI', Helvetica, Arial, sans-serif;
+  --gc-focus:        var(--text-primary);
+  --gc-arrow-bg:     var(--bg-paper);
+  --gc-arrow-ink:    var(--text-primary);
+  --gc-arrow-border: 1px solid var(--border-strong);
+}
+
 /* ─── Narrow viewports ─────────────────────────────────────────── */
 
 @media (max-width: 480px) {
