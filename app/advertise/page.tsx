@@ -1,4 +1,4 @@
-import { prettyDate, yesterdayInET } from "@/lib/dates";
+import { prettyDate, shortPrettyDate, yesterdayInET } from "@/lib/dates";
 import { getPublicAdHeadlineStats } from "@/lib/dashboard";
 import {
   CLASSIFIEDS,
@@ -21,7 +21,8 @@ import { CountUp, DemographicBars, Reveal } from "./Animations";
 
 // Public advertiser-facing page. Headline stats are LIVE and all-surface
 // (MLB league + team digests), so subscribers, impressions, open rate, and
-// 30-day sends all describe the same audience — the page updates itself as
+// 30-day sends all describe the same audience (windows end at the latest
+// edition, so offseason shows the season's close) — the page updates itself as
 // the list grows (ISR revalidates hourly). MLB-scoped on purpose: the
 // inventory sold here is MLB. See getPublicAdHeadlineStats for methodology.
 // Demographics are pulled live too. The quarterly PDF one-pager
@@ -111,8 +112,15 @@ export default async function AdvertisePage() {
     getPublicAdHeadlineStats("mlb"),
     loadDemographics(),
   ]);
-  const { slots, impressionsPerEdition, sends30d } = head;
+  const { slots, impressionsPerEdition, sends30d, asOf } = head;
   const openRatePct = head.openRate * 100;
+  // In-season the anchor is yesterday's edition, so "last 30 days" is literal.
+  // Offseason the stats freeze at the final edition; say so rather than imply
+  // they're current. Five days of slack covers the All-Star break (four game-less days).
+  const frozenThrough =
+    asOf && Date.parse(`${today}T00:00:00Z`) - Date.parse(`${asOf}T00:00:00Z`) > 5 * 86_400_000
+      ? shortPrettyDate(asOf)
+      : null;
   const ageDist     = bucketPct(demoRows, "age_band",    AGE_BANDS);
   const incomeDist  = bucketPct(demoRows, "income_band", INCOME_BANDS);
   const genderDist  = bucketPct(demoRows, "gender",      GENDERS);
@@ -143,16 +151,17 @@ export default async function AdvertisePage() {
           <Stat
             value={<CountUp to={impressionsPerEdition} />}
             label="Avg daily impressions"
-            note="unique digest opens (league + team) + web views, trailing 14-day avg"
+            note={`unique digest opens (league + team) + web views, ${frozenThrough ? `14-day avg through ${frozenThrough}` : "trailing 14-day avg"}`}
           />
           <Stat
             value={<CountUp to={openRatePct} format="percent" />}
             label="Open rate"
-            note={`industry avg ${INDUSTRY_OPEN_RATE_LABEL}`}
+            note={`${frozenThrough ? `30 days through ${frozenThrough}, ` : ""}industry avg ${INDUSTRY_OPEN_RATE_LABEL}`}
           />
           <Stat
             value={<CountUp to={sends30d} />}
-            label="Sends · last 30 days"
+            label={frozenThrough ? "Sends · 30 days" : "Sends · last 30 days"}
+            note={frozenThrough ? `through ${frozenThrough}` : undefined}
           />
         </dl>
       </Section>

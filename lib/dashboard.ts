@@ -1527,26 +1527,49 @@ export async function getSubscriberSlots(sport: string): Promise<number> {
 // league digest, so a placement's measured reach is league-scoped. This
 // public marketing surface instead tells the honest total-reach story across
 // every MLB digest a sponsor could buy into.
+//
+// Windows are anchored to the sport's most recent edition, not today. In the
+// offseason a today-anchored window holds zero sends, which rendered a 0% open
+// rate and impressions made of stray archive pageviews (Dec 2026). `asOf` is
+// that anchor date so the page can say which stretch the numbers cover.
 export type PublicAdHeadline = {
   slots: number;                 // non-deduped active league + team opt-ins
-  impressionsPerEdition: number; // trailing 14-edition all-surface avg
-  openRate: number;              // 30d all-surface fraction
-  sends30d: number;              // 30d all-surface send count
+  impressionsPerEdition: number; // 14 days ending asOf, all-surface avg per edition
+  openRate: number;              // 30 days ending asOf, all-surface fraction
+  sends30d: number;              // 30 days ending asOf, all-surface send count
+  asOf: string | null;           // most recent edition date with deliveries
 };
 
 export async function getPublicAdHeadlineStats(sport: string): Promise<PublicAdHeadline> {
   const db = supabaseAdmin();
-  const dateAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-  const d14 = dateAgo(14);
-  const d30 = dateAgo(30);
-  const iso30 = new Date(Date.now() - 30 * 86_400_000).toISOString();
 
-  const [slots, m14, m30, sends] = await Promise.all([
+  const [slots, latest] = await Promise.all([
     getSubscriberSlots(sport),
-    db.from("daily_metrics").select("opened, team_opened, web_pageviews").eq("sport", sport).gte("date", d14),
-    db.from("daily_metrics").select("opened, team_opened, delivered, team_delivered").eq("sport", sport).gte("date", d30),
-    db.from("sends").select("id", { count: "exact", head: true }).gte("sent_at", iso30).eq("digest_sport", sport),
+    db.from("daily_metrics")
+      .select("date")
+      .eq("sport", sport)
+      .or("delivered.gt.0,team_delivered.gt.0")
+      .order("date", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
+  if (latest.error) throw new Error(`getPublicAdHeadlineStats anchor: ${latest.error.message}`);
+  const asOf = (latest.data as { date: string } | null)?.date ?? null;
+  if (!asOf) return { slots, impressionsPerEdition: 0, openRate: 0, sends30d: 0, asOf };
+
+  const daysBefore = (days: number) =>
+    new Date(Date.parse(`${asOf}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  const d14 = daysBefore(14);
+  const d30 = daysBefore(30);
+
+  const [m14, m30, sends] = await Promise.all([
+    db.from("daily_metrics").select("opened, team_opened, web_pageviews").eq("sport", sport).gte("date", d14).lte("date", asOf),
+    db.from("daily_metrics").select("opened, team_opened, delivered, team_delivered").eq("sport", sport).gte("date", d30).lte("date", asOf),
+    db.from("sends").select("id", { count: "exact", head: true }).eq("digest_sport", sport).gt("digest_date", d30).lte("digest_date", asOf),
+  ]);
+  if (m14.error) throw new Error(`getPublicAdHeadlineStats m14: ${m14.error.message}`);
+  if (m30.error) throw new Error(`getPublicAdHeadlineStats m30: ${m30.error.message}`);
+  if (sends.error) throw new Error(`getPublicAdHeadlineStats sends: ${sends.error.message}`);
 
   // Impressions/edition: all-surface opens + league web views (team web
   // pageviews aren't path-matched yet), averaged over editions that shipped —
@@ -1570,6 +1593,7 @@ export async function getPublicAdHeadlineStats(sport: string): Promise<PublicAdH
     impressionsPerEdition: editions ? Math.round(imprTotal / editions) : 0,
     openRate: delivered ? opened / delivered : 0,
     sends30d: sends.count ?? 0,
+    asOf,
   };
 }
 
