@@ -14,6 +14,7 @@
 import type { FootballLeagueConfig } from "../leagues";
 import type { FootballRaw } from "../sources/espn";
 import { sortGamesCanonically, type CanonicalFootballDailyData } from "../canonical";
+import { buildPlayoffBracket } from "./playoff-bracket";
 import { dedupeTransactions } from "../../../dedupe-transactions";
 import type {
   FootballTeamRef,
@@ -644,13 +645,18 @@ export function adaptEspnFootball(
     }
   }
 
+  const rankings = cfg.hasRankings ? adaptRankings(raw, recordByTeamId) : [];
+
   return {
     date: raw.date,
     league: cfg.league,
     games,
     boxScores,
     nextGames,
-    rankings: cfg.hasRankings ? adaptRankings(raw, recordByTeamId) : [],
+    rankings,
+    playoffBracket: raw.playoffScoreboard
+      ? buildPlayoffBracket(adaptSlate(raw.playoffScoreboard), rankings)
+      : null,
     leaders: raw.leaders ? adaptLeaders(raw) : [],
     standings,
     transactions: raw.transactions ? adaptTransactions(raw) : [],

@@ -264,6 +264,31 @@ export type FootballRanking = {
   entries: FootballRankingEntry[];
 };
 
+// ─── Playoff bracket (NCAAF) ──────────────────────────────────────────────
+
+export type FootballBracketTeam = {
+  seed:  number;
+  team:  FootballTeamRef;
+  score: number | null;          // null until the game kicks off
+};
+
+/** One bracket position. A null side is a team not decided yet. */
+export type FootballBracketGame = {
+  top:    FootballBracketTeam | null;
+  bottom: FootballBracketTeam | null;
+  winner: "top" | "bottom" | null;
+};
+
+/** The 12-team College Football Playoff. Arrays run top to bottom in drawing
+ *  order: firstRound[i] feeds the bottom of quarterfinals[i] (whose top is the
+ *  bye seed), and adjacent pairs feed each later round. */
+export type FootballPlayoffBracket = {
+  firstRound:    FootballBracketGame[];  // 4
+  quarterfinals: FootballBracketGame[];  // 4
+  semifinals:    FootballBracketGame[];  // 2
+  final:         FootballBracketGame;
+};
+
 // ─── Season leaders ───────────────────────────────────────────────────────
 
 export type FootballLeaderEntry = {

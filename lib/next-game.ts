@@ -17,7 +17,7 @@
 import { fetchScoreboardRangeRaw } from "@/lib/basketball";
 import { fetchScheduleRangeRaw } from "@/lib/mlb";
 import { footballLeagueConfig } from "@/lib/sports/football/leagues";
-import { nextScoreboardUrl } from "@/lib/sports/football/sources/espn";
+import { firstGameDayInRange } from "@/lib/sports/football/sources/espn";
 import type { FootballLeague } from "@/lib/sports/football/types";
 import { addDaysToISO, nextDay, yesterdayInET } from "@/lib/dates";
 
@@ -74,12 +74,6 @@ function earliestMlbRegularDate(raw: unknown): string | null {
   return min;
 }
 
-async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { "user-agent": "boxscore.email" } });
-  if (!res.ok) throw new Error(`espn ${res.status}`);
-  return res.json();
-}
-
 async function lookup(sport: string): Promise<string | null> {
   const today = nextDay(yesterdayInET());
   const start = addDaysToISO(today, 1);
@@ -89,7 +83,7 @@ async function lookup(sport: string): Promise<string | null> {
   }
   if (sport === "nfl" || sport === "ncaaf") {
     const cfg = footballLeagueConfig(sport as FootballLeague);
-    return earliestEspnEventDate(await getJson(nextScoreboardUrl(cfg, today, LOOKAHEAD_DAYS)));
+    return firstGameDayInRange(cfg, start, end);
   }
   if (sport === "mlb") {
     return earliestMlbRegularDate(await fetchScheduleRangeRaw(start, end));

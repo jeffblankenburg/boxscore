@@ -41,11 +41,33 @@ const SUPERVISED: ReadonlyArray<Supervised> = [
   { route: "send-email",      sport: "mlb"  },
   { route: "send-email",      sport: "nba"  },
   { route: "send-email",      sport: "wnba" },
+  { route: "generate",        sport: "nhl"  },
+  { route: "generate",        sport: "nfl"  },
+  { route: "generate",        sport: "ncaaf" },
+  { route: "generate",        sport: "ncaam" },
+  { route: "generate",        sport: "ncaaw" },
+  { route: "send-email",      sport: "nhl"  },
+  { route: "send-email",      sport: "nfl"  },
+  { route: "send-email",      sport: "ncaaf" },
+  { route: "send-email",      sport: "ncaam" },
+  { route: "send-email",      sport: "ncaaw" },
   { route: "send-team-email", sport: "mlb"  },
+  { route: "send-team-email", sport: "nba"  },
+  { route: "send-team-email", sport: "wnba" },
+  { route: "send-team-email", sport: "nhl"  },
+  { route: "send-team-email", sport: "nfl"  },
+  { route: "send-team-email", sport: "ncaaf" },
+  { route: "send-team-email", sport: "ncaam" },
+  { route: "send-team-email", sport: "ncaaw" },
+  { route: "send-conference-email", sport: "ncaaf" },
+  { route: "send-conference-email", sport: "ncaam" },
+  { route: "send-conference-email", sport: "ncaaw" },
   { route: "post-twitter",    sport: "mlb"  },
   { route: "post-bluesky",    sport: "mlb"  },
   { route: "ad-stats-snapshot", sport: "mlb" },
 ];
+
+const SEND_ROUTES = new Set(["send-email", "send-team-email", "send-conference-email"]);
 
 // A "running" row older than this is presumed dead. send-email at 5k+
 // subscribers takes ~5 min when healthy; send-team-email touches 30 teams and
@@ -67,9 +89,11 @@ function authorize(req: Request): boolean {
 //   previously_failed  — route ran, threw an error, was marked failed
 //   stale_running      — route ran, died without finishing (most often
 //                        maxDuration kill); row stuck "running" past threshold
+//   after_generate_heal — send already logged an ok no-digest skip, re-run
+//                        because this pass healed that sport's generate
 // The three look similar from cell-color-alone on the dashboard; the email
 // needs to spell them out.
-type MissCategory = "never_ran" | "previously_failed" | "stale_running";
+type MissCategory = "never_ran" | "previously_failed" | "stale_running" | "after_generate_heal";
 
 type HealResult = {
   sport: string;
@@ -212,6 +236,19 @@ export async function GET(req: Request) {
     // fail again. The downstream rows stay "still missing" so the alert email
     // surfaces both the upstream failure and the cascade.
     const healed: HealResult[] = [];
+    // A healed generate means the sends that already ran today saw no digest
+    // and logged an ok "no_games" skip, so hasOk hid them from the miss scan.
+    // Ncaaf 2026-12-18: generate never ran, send-email skipped cleanly at
+    // 08:30, and a generate-only heal would have published the page but never
+    // mailed it. Re-run those sends; each filters already-sent subscribers, so
+    // the re-run only reaches people who got nothing.
+    const queueDownstreamSends = (sport: string) => {
+      for (const s of SUPERVISED) {
+        if (s.sport !== sport || !SEND_ROUTES.has(s.route)) continue;
+        if (missing.some((m) => m.sport === sport && m.route === s.route)) continue;
+        missing.push({ ...s, category: "after_generate_heal" });
+      }
+    };
     for (const item of missing) {
       const { sport, route, category } = item;
 
@@ -221,7 +258,7 @@ export async function GET(req: Request) {
         await markStaleAsFailed(item.staleRowId, item.staleAgeMinutes ?? 0);
       }
 
-      const upstreamFailed = (route === "send-email" || route === "send-team-email")
+      const upstreamFailed = SEND_ROUTES.has(route)
         && healed.some((h) => h.sport === sport && h.route === "generate" && !h.ok);
       if (upstreamFailed) {
         healed.push({ sport, route, category, ok: false, skipped: "generate failed during heal" });
@@ -237,6 +274,7 @@ export async function GET(req: Request) {
           healed.push({ sport, route, category, ok: false, error: body.error ?? `HTTP ${res.status}` });
         } else {
           healed.push({ sport, route, category, ok: true });
+          if (route === "generate") queueDownstreamSends(sport);
         }
       } catch (e) {
         healed.push({ sport, route, category, ok: false, error: (e as Error).message });
@@ -280,6 +318,14 @@ export async function GET(req: Request) {
       if (stillPrevFailed.length > 0) {
         lines.push(`Still missing — originally failed (ran and errored):`);
         for (const h of stillPrevFailed) {
+          lines.push(`  - ${h.sport}/${h.route} (heal attempt: ${h.error ?? h.skipped ?? "unknown"})`);
+        }
+        lines.push(``);
+      }
+      const stillAfterHeal = stillFailed.filter((h) => h.category === "after_generate_heal");
+      if (stillAfterHeal.length > 0) {
+        lines.push(`Still missing — send re-run after its generate was healed:`);
+        for (const h of stillAfterHeal) {
           lines.push(`  - ${h.sport}/${h.route} (heal attempt: ${h.error ?? h.skipped ?? "unknown"})`);
         }
         lines.push(``);

@@ -1837,7 +1837,7 @@ a.subscribe-button-outline:hover, .subscribe-button-outline:hover {
 .fb-next-list { list-style: none; padding: 0; margin: 4px 0 0;
                 column-count: 2; column-gap: 24px; }
 @media (max-width: 700px) { .fb-next-list { column-count: 1; } }
-.fb-next-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+.fb-next-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px;
                padding: 3px 0; border-bottom: 1px dotted #e8e2d4; font-size: 14px;
                break-inside: avoid; }
 .fb-next-row:last-child { border-bottom: none; }

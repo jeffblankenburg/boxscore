@@ -16,6 +16,7 @@ import type {
   FootballLeaderboard,
   FootballStandingsGroup,
   FootballTransaction,
+  FootballPlayoffBracket,
 } from "./types";
 
 export type CanonicalFootballDailyData = {
@@ -25,6 +26,7 @@ export type CanonicalFootballDailyData = {
   boxScores: Map<string, FootballBoxScore>; // keyed by game id; only finals/in-progress
   nextGames: FootballGame[];                // the upcoming week's slate (Next Matchups)
   rankings:  FootballRanking[];             // NCAAF polls; empty for NFL
+  playoffBracket: FootballPlayoffBracket | null; // NCAAF postseason editions only
   leaders:   FootballLeaderboard[];         // season stat leaders
   standings: FootballStandingsGroup[];      // division (NFL) / conference (NCAAF) groups
   transactions: FootballTransaction[];      // recent roster moves

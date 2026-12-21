@@ -45,6 +45,7 @@ export type FootballRaw = {
   date: string;                             // YYYY-MM-DD
   scoreboard: unknown;                      // /scoreboard?dates=
   nextScoreboard: unknown | null;           // /scoreboard for the upcoming window (Next Matchups)
+  playoffScoreboard?: unknown | null;       // every playoff game, all rounds; absent on rows cached before 2026-12-19
   summaries: Record<string, unknown>;       // event id → /summary?event=
   standings: unknown | null;                // /standings; null if the fetch failed
   rankings: unknown | null;                 // /rankings (college only); null otherwise
@@ -90,6 +91,16 @@ export function scoreboardUrl(cfg: FootballLeagueConfig, date: string): string {
   return `${FOOTBALL_BASE}/${cfg.espnSlug}/scoreboard?${params}`;
 }
 
+// Every playoff game of a season, all rounds, in one request (undecided slots
+// come back as placeholder teams with negative ids).
+export function playoffScoreboardUrl(cfg: FootballLeagueConfig, season: number): string {
+  const params = new URLSearchParams({
+    dates: String(season), seasontype: "3", week: String(cfg.playoffWeek), limit: String(cfg.scoreboardLimit),
+  });
+  if (cfg.scoreboardGroups != null) params.set("groups", String(cfg.scoreboardGroups));
+  return `${FOOTBALL_BASE}/${cfg.espnSlug}/scoreboard?${params}`;
+}
+
 export function summaryUrl(cfg: FootballLeagueConfig, eventId: string): string {
   return `${FOOTBALL_BASE}/${cfg.espnSlug}/summary?event=${eventId}`;
 }
@@ -103,14 +114,67 @@ export function rankingsUrl(cfg: FootballLeagueConfig): string {
   return `${FOOTBALL_BASE}/${cfg.espnSlug}/rankings`;
 }
 
-// Upcoming slate for the "Next Matchups" section — the scoreboard over an
-// inclusive date range starting the day after the recap date.
-export function nextScoreboardUrl(cfg: FootballLeagueConfig, date: string, windowDays: number): string {
-  const start = addDaysIso(date, 1).replace(/-/g, "");
-  const end = addDaysIso(date, windowDays).replace(/-/g, "");
-  const params = new URLSearchParams({ dates: `${start}-${end}`, limit: String(cfg.scoreboardLimit) });
-  if (cfg.scoreboardGroups != null) params.set("groups", String(cfg.scoreboardGroups));
-  return `${FOOTBALL_BASE}/${cfg.espnSlug}/scoreboard?${params}`;
+// ESPN's dates=START-END range form 400s for every sport (football verified
+// 2026-12-19; basketball/hockey hit it 2026-10-12, see lib/basketball.ts), and
+// the fetch below swallowed that, so Next Matchups had been empty for NFL and
+// NCAAF since at least 2026-11-10. Only single-date queries work, so walk the
+// window a day at a time and merge into one scoreboard-shaped `{ events }`. A
+// failed day drops that day, not the window.
+export async function fetchScoreboardRangeRaw(
+  cfg: FootballLeagueConfig,
+  startDate: string,
+  endDate: string,
+): Promise<{ events: unknown[] }> {
+  const days: string[] = [];
+  for (let d = startDate; d <= endDate; d = addDaysIso(d, 1)) days.push(d);
+  const envelopes = await pooledMap(days, 6, (d) =>
+    getJson(scoreboardUrl(cfg, d)).then((sb) => onDateEvents(sb, d)).catch(() => []),
+  );
+  return { events: envelopes.flat() };
+}
+
+// Earliest game day in [startDate, endDate], or null. Feeds the offseason
+// countdown, whose window is ~240 days, so walk it in batches and stop at the
+// first batch with a game rather than fetching every day up front. ESPN's
+// month form (dates=YYYYMM) can't shortcut this: for college it returns the
+// current slate whatever month is asked (2026-12-19: 202608 -> the bowls).
+export async function firstGameDayInRange(
+  cfg: FootballLeagueConfig,
+  startDate: string,
+  endDate: string,
+): Promise<string | null> {
+  const BATCH = 6;
+  for (let d = startDate; d <= endDate; d = addDaysIso(d, BATCH)) {
+    const last = addDaysIso(d, BATCH - 1);
+    const { events } = await fetchScoreboardRangeRaw(cfg, d, last < endDate ? last : endDate);
+    const days = events
+      .map((e) => espnGameDay(String((e as { date?: unknown })?.date ?? "")))
+      .filter((x): x is string => x != null)
+      .sort();
+    if (days.length) return days[0]!;
+  }
+  return null;
+}
+
+// The date an event belongs to, as ESPN's `dates=` filter means it: the ET
+// calendar day, shifted back 6h so a Hawaii home game (7 PM HST = 12 AM ET)
+// stays on the Saturday it was scheduled for.
+function espnGameDay(isoStart: string): string | null {
+  const t = Date.parse(isoStart);
+  if (Number.isNaN(t)) return null;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(t - 6 * 3_600_000));
+}
+
+// Events from a single-date scoreboard that actually fall on that date.
+// Ncaaf 2026-12-12: ESPN answered dates=20261212 with the whole 47-game bowl
+// schedule (none of it Army-Navy), the digest counted zero played games, and
+// the edition was never written.
+function onDateEvents(scoreboard: unknown, date: string): unknown[] {
+  const events = (scoreboard as { events?: unknown } | null)?.events;
+  if (!Array.isArray(events)) return [];
+  return events.filter((e) => espnGameDay(String((e as { date?: unknown })?.date ?? "")) === date);
 }
 
 // Season stat leaders (byathlete): one big blob carrying every athlete's
@@ -353,7 +417,15 @@ export async function fetchFootballRaw(
   date: string,
   season: number,
 ): Promise<FootballRaw> {
-  const fullScoreboard = await getJson(scoreboardUrl(cfg, date));
+  const scoreboardRaw = await getJson(scoreboardUrl(cfg, date));
+  const offered = (scoreboardRaw as { events?: unknown[] } | null)?.events?.length ?? 0;
+  const fullScoreboard = { events: onDateEvents(scoreboardRaw, date) };
+  // Every event off-date means ESPN served some other slate, not an empty
+  // day. Throw so the cron run fails and the supervisor's refetch heals it,
+  // instead of persisting a clean "no games" skip.
+  if (offered > 0 && fullScoreboard.events.length === 0) {
+    throw new Error(`ESPN scoreboard for ${date} returned ${offered} events, none on that date`);
+  }
   const ids = eventIdsFromScoreboard(fullScoreboard);
 
   const summaryList = await pooledMap(ids, 6, async (id) => {
@@ -379,7 +451,14 @@ export async function fetchFootballRaw(
   const rankings = cfg.hasRankings
     ? await getJson(rankingsUrl(cfg)).catch(() => null)
     : null;
-  const nextRaw = await getJson(nextScoreboardUrl(cfg, date, NEXT_WINDOW_DAYS)).catch(() => null);
+  const nextRaw = await fetchScoreboardRangeRaw(cfg, addDaysIso(date, 1), addDaysIso(date, NEXT_WINDOW_DAYS));
+  // Only postseason editions draw the bracket, so only they pay for the fetch.
+  const isPostseason = fullScoreboard.events.some(
+    (e) => (e as { season?: { type?: unknown } })?.season?.type === 3,
+  );
+  const playoffRaw = cfg.playoffWeek != null && isPostseason
+    ? await getJson(playoffScoreboardUrl(cfg, season)).catch(() => null)
+    : null;
   const leaders = (await pooledMap([...FOOTBALL_LEADER_STATS], 4, async (spec) => {
     try {
       return slimLeaderStat(spec, await getJson(leaderStatUrl(cfg, season, spec.sortCategory ?? spec.category, spec.stat)));
@@ -393,7 +472,8 @@ export async function fetchFootballRaw(
     league: cfg.league,
     date,
     scoreboard: slimScoreboard(fullScoreboard),
-    nextScoreboard: nextRaw ? slimScoreboard(nextRaw) : null,
+    nextScoreboard: slimScoreboard(nextRaw),
+    playoffScoreboard: playoffRaw ? slimScoreboard(playoffRaw) : null,
     summaries,
     standings,
     rankings,

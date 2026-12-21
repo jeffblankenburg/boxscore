@@ -21,6 +21,9 @@ export type FootballLeagueConfig = {
   scoreboardLimit: number;
   /** NCAAF has AP/CFP/Coaches polls; the NFL has none. */
   hasRankings: boolean;
+  /** ESPN's postseason "week" holding only the playoff games, for the digest
+   *  bracket. Set for leagues whose bracket we draw. */
+  playoffWeek?: number;
   /** ESPN standings grouping depth. 3 = divisions (NFL: AFC East, …);
    *  omitted = the feed's default, which is conference-level for both
    *  leagues (right for NCAAF, which has no divisions). */
@@ -56,6 +59,7 @@ export const NCAAF: FootballLeagueConfig = {
   scoreboardGroups: 80, // FBS
   scoreboardLimit: 300,
   hasRankings: true,
+  playoffWeek: 999, // the CFP pseudo-week; week 1 is every bowl
 };
 
 export const FOOTBALL_LEAGUES: Record<FootballLeague, FootballLeagueConfig> = {

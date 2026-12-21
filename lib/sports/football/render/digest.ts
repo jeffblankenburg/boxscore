@@ -31,6 +31,7 @@ import type {
   FootballPlayerRef,
   FootballLeague,
 } from "../types";
+import { renderPlayoffBracket } from "./playoff-bracket";
 import { renderMasthead, type NavSport } from "../../../masthead";
 import { findTeam, findTeamByAbbr } from "../../../teams";
 import { EMAIL_LINK_BASE } from "../../../site";
@@ -142,6 +143,7 @@ function renderBody(data: CanonicalFootballDailyData, web: boolean, navSports: N
   const sections = [
     masthead,
     scores,
+    data.playoffBracket ? renderPlayoffBracket(data.playoffBracket) : "",
     renderRankings(data.rankings, web),  // NCAAF only; empty for NFL
     renderStandings(data, web),
     renderLeaders(data, web),
@@ -238,7 +240,11 @@ function gameWeek(games: FootballGame[]): number | null {
 function seasonPrefix(games: FootballGame[]): string {
   return games.find((g) => g.week != null)?.seasonType === "pre" ? "Pre-Season " : "";
 }
+// ESPN restarts week numbering at 1 for the postseason, so a CFP Saturday
+// rendered as "Week 1 Scores". Bowls share seasonType "post" with the playoff,
+// hence "Postseason" rather than "Playoff".
 function weekPrefix(games: FootballGame[]): string {
+  if (games.find((g) => g.week != null)?.seasonType === "post") return "Postseason ";
   const w = gameWeek(games);
   return w != null ? `${seasonPrefix(games)}Week ${w} ` : "";
 }
@@ -257,7 +263,8 @@ export function footballEmailSubject(data: CanonicalFootballDailyData): string |
     timeZone: "America/New_York",
     weekday: "long",
   }).format(new Date(first.startTime));
-  return `${data.league.toUpperCase()} ${seasonPrefix(games)}Week ${week}, ${day} Digest`;
+  const label = first.seasonType === "post" ? "Postseason" : `${seasonPrefix(games)}Week ${week}`;
+  return `${data.league.toUpperCase()} ${label}, ${day} Digest`;
 }
 
 function renderGameScores(data: CanonicalFootballDailyData, web: boolean): string {
@@ -290,12 +297,15 @@ export function renderFootballGames(data: CanonicalFootballDailyData, web: boole
 
 // ---- Next Matchups --------------------------------------------------------
 
-function kickoffET(iso: string): string {
+// `withDate` is for the postseason, where one section spans several weeks and a
+// bare weekday is ambiguous.
+function kickoffET(iso: string, withDate = false): string {
   if (!iso) return "TBD";
   try {
     return new Intl.DateTimeFormat("en-US", {
       timeZone: "America/New_York",
       weekday: "short",
+      ...(withDate ? { month: "short", day: "numeric" } as const : {}),
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
@@ -317,7 +327,9 @@ function recapDayET(iso: string): number {
 }
 
 function matchupSectionTitle(g: FootballGame, verb: "Upcoming" | "Remaining"): string {
-  if (g.seasonType === "post") return `${verb} Playoff Matchups`;
+  // College bowls share seasonType "post" with the playoff, so only the NFL's
+  // postseason slate can be called "Playoff".
+  if (g.seasonType === "post") return `${verb} ${g.league === "nfl" ? "Playoff" : "Postseason"} Matchups`;
   if (g.week == null) return `${verb} Matchups`;
   const pre = g.seasonType === "pre" ? "Pre-Season " : "";
   return `${verb} ${pre}Week ${g.week} Matchups`;
@@ -346,7 +358,7 @@ function matchupSection(data: CanonicalFootballDailyData, title: string, games: 
     .map(
       (g) => `<li class="fb-next-row">
         <span class="fb-next-matchup">${teamShort(data, g.awayTeam, web)} at ${teamShort(data, g.homeTeam, web)}</span>
-        <span class="fb-next-time">${escapeHtml(kickoffET(g.startTime))}</span>
+        <span class="fb-next-time">${escapeHtml(kickoffET(g.startTime, g.seasonType === "post"))}</span>
         ${g.tv.length ? `<span class="fb-next-tv">${escapeHtml(g.tv.join(" / "))}</span>` : ""}
       </li>`,
     )
@@ -1235,7 +1247,7 @@ export const FOOTBALL_EMAIL_STYLES = `
 
 /* Next Matchups. */
 .fb-next-list { list-style: none; padding: 0; margin: 4px 0 0; }
-.fb-next-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+.fb-next-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 8px;
                padding: 3px 0; border-bottom: 1px dotted #e8e2d4; font-size: 14px; }
 .fb-next-row:last-child { border-bottom: none; }
 .fb-next-matchup { font-weight: 700; }
