@@ -240,16 +240,41 @@ job: a paying bettor wants dense, reference-grade prep. The design problem is
 
 1. **Slate strip (top):** every game, one line — line, model edge, NRFI lean,
    weather flag.
-2. **Per-game worksheet (core):** matchup + first pitch + **park & weather** ·
-   the lines (ML / total / run line from `daily_odds`) · **model read vs line**
-   (win%, proj total, NRFI% → edge in points) · the prep stats that matter per
-   market (starters incl. 1st-inning line + K profile, bullpen fatigue, team run
-   rates, lineup) · **deviation callouts** with the luck-vs-real tag.
+2. **Per-game worksheet (core), top to bottom (revised 2026-12-03):**
+   - matchup + first pitch + venue (no weather in the header);
+   - **line vs model** — one 3-row table (Moneyline / Total / NRFI × Line,
+     Model, Edge); only edges over threshold are bolded with ▲;
+   - **starters, away then home** — season line (ERA, WHIP, K/9, 1st-inn ERA,
+     opp K%), then a per-start row (Outs, K, H, BB, ER) with that pitcher's
+     prop line + price directly beneath each stat;
+   - **lineups, away then home** — per-game rates (H, TB, HR, RBI, SB), each
+     with the prop price stacked under it (column header carries the line);
+   - bullpen fatigue + 1st-inning run rates; **deviation callout**;
+   - **Conditions** (end of card) — weather (temp, wind in words, HR effect),
+     park (HR/game + rank of 30, run-factor rank from `park-factors.ts`),
+     plate umpire (K/game and runs/game with rank). Park HR/game and umpire
+     tendencies are NOT computed anywhere yet (build-backlog items).
 3. **Cross-slate leaderboards (the shareables):** Top-5 HR probability, best
    K-prop spots, top NRFI leans, biggest model edges.
 4. **"Trends out of probability" module:** deviation-engine output.
 5. **Trust footer:** running record / CLV (`clv.ts`) — the product lives or dies
    on demonstrated edge.
+
+**Mockup design rules (Jeff, from the mockup's commit history 2026-12-02).**
+These previously lived only in local Claude Code memory; recorded here so every
+session follows them:
+- **No dot separators** (no `·` middots). Use parens/commas, e.g. `(DET, L)`,
+  `RF (R)`, or a real grid (e08c79b).
+- **No em dashes in prose** (56fe041). A lone `—` is only an empty-cell marker.
+- **Everything is a grid**: no floating lines of text; stat lines go in cells (d65bfe2).
+- **Monochrome newsprint palette**: black/gray/white; meaning via weight, ▲/▼
+  glyphs and gray shading, not color (89cb38c).
+- **No reversed white-on-black bars**; section headers are black on white with a rule (56fe041).
+- **Game-card header**: team names left (nowrap), first pitch + venue
+  right-aligned in gray (e08c79b, ef0ecf0).
+- **Uniform rows**: no arbitrary per-row emphasis; only the edge column
+  differentiates (183dcd3).
+- **Mobile-first**: fluid to a true 400px viewport with no horizontal scroll (b999476).
 
 Principles: mobile-email-first, dense but hierarchical, restrained edge glyphs
 (▲▼). Unlike the free digest, color is likely fine here (different product).
