@@ -554,10 +554,15 @@ export function teamDailyEmail(opts: {
   // free of redundant brand text. Subject + preview text use the EDITION
   // date (digestDate + 1) so they match the masthead inside the body.
   const editionDateIso = nextDay(opts.digestDate);
-  const subject = opts.subjectOverride ?? `${opts.teamName} - ${shortPrettyDate(editionDateIso)}`;
+  // A school or conference has the same name in every college sport, and an
+  // identical sender + subject makes inboxes thread those emails together.
+  const label = opts.sport.startsWith("ncaa")
+    ? `${opts.sport.toUpperCase()} ${opts.teamName}`
+    : opts.teamName;
+  const subject = opts.subjectOverride ?? `${label} - ${shortPrettyDate(editionDateIso)}`;
   const previewText = opts.subjectOverride
-    ? `Your last ${opts.teamName} email until spring training.`
-    : `${prettyDate(editionDateIso)} · ${opts.teamName} digest from boxscore.`;
+    ? `Your last ${label} email until spring training.`
+    : `${prettyDate(editionDateIso)} · ${label} digest from boxscore.`;
   const html = wrapWithDigest({
     styles: stylesForSport(opts.sport),
     digestEmailHtml: opts.digestEmailHtml,
