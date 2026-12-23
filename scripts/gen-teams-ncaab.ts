@@ -9,10 +9,14 @@
 //
 //   npx tsx scripts/gen-teams-ncaab.ts
 //
+// Rerun every season once it tips off: realignment moves teams, and new
+// Division I members have no conference until then. The 2025-26 alignment
+// outlived its season and hid the Pac-12's 2026-27 return.
+//
 // Mirrors scripts/gen-teams-ncaaf-nhl.ts; college basketball just has far more
 // teams and conferences, and we join conference from standings by ESPN id.
 
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 type Team = {
@@ -46,6 +50,13 @@ function slugify(s: string): string {
   return s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+// Slugs are stored on subscriptions, but ESPN renames them between seasons
+// ("a-10" → "a10", "hawaii-rainbow-warriors" → "hawaii-rainbow-wahine"). A
+// rerun must keep the slug already published or those subscribers go orphaned.
+function readExisting<T>(path: string): T[] {
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T[]) : [];
+}
+
 type Conference = { slug: string; short: string; espnName: string };
 
 async function standings(espnSlug: string, season: number): Promise<any> {
@@ -69,7 +80,9 @@ function conferenceByTeamId(st: any): Map<string, string> {
 
 // The conference list for the subscription scopes + conference digests, built
 // from the standings groups: slug (URL id), short (display), espnName (match).
-function conferencesFrom(st: any): Conference[] {
+// Conferences already in the registry keep their slug and short name.
+function conferencesFrom(st: any, existing: Conference[]): Conference[] {
+  const known = new Map(existing.map((c) => [c.espnName, c]));
   const out: Conference[] = [];
   const seen = new Set<string>();
   for (const c of st.children ?? []) {
@@ -77,12 +90,13 @@ function conferencesFrom(st: any): Conference[] {
     const short = String(c.shortName ?? c.name ?? "");
     if (!espnName || seen.has(espnName)) continue;
     seen.add(espnName);
-    out.push({ slug: slugify(short) || slugify(espnName), short, espnName });
+    out.push(known.get(espnName) ?? { slug: slugify(short) || slugify(espnName), short, espnName });
   }
   return out.sort((a, b) => a.short.localeCompare(b.short));
 }
 
-async function leagueTeams(sport: string, espnSlug: string, st: any): Promise<Team[]> {
+async function leagueTeams(sport: string, espnSlug: string, st: any, existing: Team[]): Promise<Team[]> {
+  const slugById = new Map(existing.map((t) => [t.espnId, t.slug]));
   const d = await getJson(`https://site.api.espn.com/apis/site/v2/sports/basketball/${espnSlug}/teams?limit=1000`);
   const list = (d.sports?.[0]?.leagues?.[0]?.teams ?? []) as { team: EspnTeam }[];
   const confById = conferenceByTeamId(st);
@@ -90,7 +104,7 @@ async function leagueTeams(sport: string, espnSlug: string, st: any): Promise<Te
   const seen = new Set<string>();
   for (const { team: t } of list) {
     if (!t.displayName || !t.id) continue;
-    const slug = t.slug ?? slugify(t.displayName);
+    const slug = slugById.get(String(t.id)) ?? t.slug ?? slugify(t.displayName);
     if (seen.has(slug)) continue;
     seen.add(slug);
     const conference = confById.get(String(t.id));
@@ -125,13 +139,13 @@ async function main() {
     let st = await standings(espnSlug, season);
     if (conferenceByTeamId(st).size === 0) st = await standings(espnSlug, season - 1);
 
-    const teams = await leagueTeams(sport, espnSlug, st);
-    teams.sort((a, b) => (a.conference ?? "~").localeCompare(b.conference ?? "~") || a.name.localeCompare(b.name));
     const teamsPath = join(process.cwd(), "lib", `teams-${sport}.generated.json`);
+    const teams = await leagueTeams(sport, espnSlug, st, readExisting<Team>(teamsPath));
+    teams.sort((a, b) => (a.conference ?? "~").localeCompare(b.conference ?? "~") || a.name.localeCompare(b.name));
     writeFileSync(teamsPath, JSON.stringify(teams, null, 2) + "\n");
 
-    const conferences = conferencesFrom(st);
     const confPath = join(process.cwd(), "lib", `conferences-${sport}.generated.json`);
+    const conferences = conferencesFrom(st, readExisting<Conference>(confPath));
     writeFileSync(confPath, JSON.stringify(conferences, null, 2) + "\n");
 
     const noConf = teams.filter((t) => !t.conference).length;

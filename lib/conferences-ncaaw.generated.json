@@ -110,6 +110,11 @@
     "espnName": "Ohio Valley Conference"
   },
   {
+    "slug": "pac-12",
+    "short": "Pac-12",
+    "espnName": "Pac-12 Conference"
+  },
+  {
     "slug": "patriot",
     "short": "Patriot",
     "espnName": "Patriot League"

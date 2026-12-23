@@ -1,15 +1,6 @@
 [
   {
     "sport": "ncaam",
-    "slug": "west-florida-argonauts",
-    "name": "West Florida Argonauts",
-    "city": "West Florida",
-    "nickname": "Argonauts",
-    "abbreviation": "UWF",
-    "espnId": "2697"
-  },
-  {
-    "sport": "ncaam",
     "slug": "binghamton-bearcats",
     "name": "Binghamton Bearcats",
     "city": "Binghamton",
@@ -550,42 +541,12 @@
   },
   {
     "sport": "ncaam",
-    "slug": "austin-peay-governors",
-    "name": "Austin Peay Governors",
-    "city": "Austin Peay",
-    "nickname": "Governors",
-    "abbreviation": "APSU",
-    "espnId": "2046",
-    "conference": "Atlantic Sun Conference"
-  },
-  {
-    "sport": "ncaam",
     "slug": "bellarmine-knights",
     "name": "Bellarmine Knights",
     "city": "Bellarmine",
     "nickname": "Knights",
     "abbreviation": "BELL",
     "espnId": "91",
-    "conference": "Atlantic Sun Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "central-arkansas-bears",
-    "name": "Central Arkansas Bears",
-    "city": "Central Arkansas",
-    "nickname": "Bears",
-    "abbreviation": "CARK",
-    "espnId": "2110",
-    "conference": "Atlantic Sun Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "eastern-kentucky-colonels",
-    "name": "Eastern Kentucky Colonels",
-    "city": "Eastern Kentucky",
-    "nickname": "Colonels",
-    "abbreviation": "EKU",
-    "espnId": "2198",
     "conference": "Atlantic Sun Conference"
   },
   {
@@ -620,22 +581,22 @@
   },
   {
     "sport": "ncaam",
-    "slug": "north-alabama-lions",
-    "name": "North Alabama Lions",
-    "city": "North Alabama",
-    "nickname": "Lions",
-    "abbreviation": "UNA",
-    "espnId": "2453",
-    "conference": "Atlantic Sun Conference"
-  },
-  {
-    "sport": "ncaam",
     "slug": "north-florida-ospreys",
     "name": "North Florida Ospreys",
     "city": "North Florida",
     "nickname": "Ospreys",
     "abbreviation": "UNF",
     "espnId": "2454",
+    "conference": "Atlantic Sun Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "queens-university-royals",
+    "name": "Queens University Royals",
+    "city": "Queens University",
+    "nickname": "Royals",
+    "abbreviation": "QUC",
+    "espnId": "2511",
     "conference": "Atlantic Sun Conference"
   },
   {
@@ -650,12 +611,12 @@
   },
   {
     "sport": "ncaam",
-    "slug": "west-georgia-wolves",
-    "name": "West Georgia Wolves",
-    "city": "West Georgia",
-    "nickname": "Wolves",
-    "abbreviation": "WGA",
-    "espnId": "2698",
+    "slug": "west-florida-argonauts",
+    "name": "West Florida Argonauts",
+    "city": "West Florida",
+    "nickname": "Argonauts",
+    "abbreviation": "UWF",
+    "espnId": "2697",
     "conference": "Atlantic Sun Conference"
   },
   {
@@ -1010,12 +971,22 @@
   },
   {
     "sport": "ncaam",
-    "slug": "sacramento-state-hornets",
-    "name": "Sacramento State Hornets",
-    "city": "Sacramento State",
-    "nickname": "Hornets",
-    "abbreviation": "SAC",
-    "espnId": "16",
+    "slug": "southern-utah-thunderbirds",
+    "name": "Southern Utah Thunderbirds",
+    "city": "Southern Utah",
+    "nickname": "Thunderbirds",
+    "abbreviation": "SUU",
+    "espnId": "253",
+    "conference": "Big Sky Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "utah-tech-trailblazers",
+    "name": "Utah Tech Trailblazers",
+    "city": "Utah Tech",
+    "nickname": "Trailblazers",
+    "abbreviation": "UTU",
+    "espnId": "3101",
     "conference": "Big Sky Conference"
   },
   {
@@ -1340,12 +1311,12 @@
   },
   {
     "sport": "ncaam",
-    "slug": "hawaii-rainbow-warriors",
-    "name": "Hawai'i Rainbow Warriors",
-    "city": "Hawai'i",
-    "nickname": "Rainbow Warriors",
-    "abbreviation": "HAW",
-    "espnId": "62",
+    "slug": "california-baptist-lancers",
+    "name": "California Baptist Lancers",
+    "city": "California Baptist",
+    "nickname": "Lancers",
+    "abbreviation": "CBU",
+    "espnId": "2856",
     "conference": "Big West Conference"
   },
   {
@@ -1360,12 +1331,12 @@
   },
   {
     "sport": "ncaam",
-    "slug": "uc-davis-aggies",
-    "name": "UC Davis Aggies",
-    "city": "UC Davis",
-    "nickname": "Aggies",
-    "abbreviation": "UCD",
-    "espnId": "302",
+    "slug": "sacramento-state-hornets",
+    "name": "Sacramento State Hornets",
+    "city": "Sacramento State",
+    "nickname": "Hornets",
+    "abbreviation": "SAC",
+    "espnId": "16",
     "conference": "Big West Conference"
   },
   {
@@ -1406,6 +1377,16 @@
     "nickname": "Gauchos",
     "abbreviation": "UCSB",
     "espnId": "2540",
+    "conference": "Big West Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "utah-valley-wolverines",
+    "name": "Utah Valley Wolverines",
+    "city": "Utah Valley",
+    "nickname": "Wolverines",
+    "abbreviation": "UVU",
+    "espnId": "3084",
     "conference": "Big West Conference"
   },
   {
@@ -1590,16 +1571,6 @@
   },
   {
     "sport": "ncaam",
-    "slug": "louisiana-tech-bulldogs",
-    "name": "Louisiana Tech Bulldogs",
-    "city": "Louisiana Tech",
-    "nickname": "Bulldogs",
-    "abbreviation": "LT",
-    "espnId": "2348",
-    "conference": "Conference USA"
-  },
-  {
-    "sport": "ncaam",
     "slug": "middle-tennessee-blue-raiders",
     "name": "Middle Tennessee Blue Raiders",
     "city": "Middle Tennessee",
@@ -1636,16 +1607,6 @@
     "nickname": "Bearkats",
     "abbreviation": "SHSU",
     "espnId": "2534",
-    "conference": "Conference USA"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "utep-miners",
-    "name": "UTEP Miners",
-    "city": "UTEP",
-    "nickname": "Miners",
-    "abbreviation": "UTEP",
-    "espnId": "2638",
     "conference": "Conference USA"
   },
   {
@@ -1706,6 +1667,16 @@
     "nickname": "Panthers",
     "abbreviation": "MILW",
     "espnId": "270",
+    "conference": "Horizon League"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "northern-illinois-huskies",
+    "name": "Northern Illinois Huskies",
+    "city": "Northern Illinois",
+    "nickname": "Huskies",
+    "abbreviation": "NIU",
+    "espnId": "2459",
     "conference": "Horizon League"
   },
   {
@@ -2070,16 +2041,6 @@
   },
   {
     "sport": "ncaam",
-    "slug": "northern-illinois-huskies",
-    "name": "Northern Illinois Huskies",
-    "city": "Northern Illinois",
-    "nickname": "Huskies",
-    "abbreviation": "NIU",
-    "espnId": "2459",
-    "conference": "Mid-American Conference"
-  },
-  {
-    "sport": "ncaam",
     "slug": "ohio-bobcats",
     "name": "Ohio Bobcats",
     "city": "Ohio",
@@ -2310,42 +2271,22 @@
   },
   {
     "sport": "ncaam",
-    "slug": "boise-state-broncos",
-    "name": "Boise State Broncos",
-    "city": "Boise State",
-    "nickname": "Broncos",
-    "abbreviation": "BOIS",
-    "espnId": "68",
-    "conference": "Mountain West Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "colorado-state-rams",
-    "name": "Colorado State Rams",
-    "city": "Colorado State",
-    "nickname": "Rams",
-    "abbreviation": "CSU",
-    "espnId": "36",
-    "conference": "Mountain West Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "fresno-state-bulldogs",
-    "name": "Fresno State Bulldogs",
-    "city": "Fresno State",
-    "nickname": "Bulldogs",
-    "abbreviation": "FRES",
-    "espnId": "278",
-    "conference": "Mountain West Conference"
-  },
-  {
-    "sport": "ncaam",
     "slug": "grand-canyon-lopes",
     "name": "Grand Canyon Lopes",
     "city": "Grand Canyon",
     "nickname": "Lopes",
     "abbreviation": "GCU",
     "espnId": "2253",
+    "conference": "Mountain West Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "hawaii-rainbow-warriors",
+    "name": "Hawai'i Rainbow Warriors",
+    "city": "Hawai'i",
+    "nickname": "Rainbow Warriors",
+    "abbreviation": "HAW",
+    "espnId": "62",
     "conference": "Mountain West Conference"
   },
   {
@@ -2370,22 +2311,22 @@
   },
   {
     "sport": "ncaam",
-    "slug": "san-diego-state-aztecs",
-    "name": "San Diego State Aztecs",
-    "city": "San Diego State",
-    "nickname": "Aztecs",
-    "abbreviation": "SDSU",
-    "espnId": "21",
-    "conference": "Mountain West Conference"
-  },
-  {
-    "sport": "ncaam",
     "slug": "san-jose-state-spartans",
     "name": "San José State Spartans",
     "city": "San José State",
     "nickname": "Spartans",
     "abbreviation": "SJSU",
     "espnId": "23",
+    "conference": "Mountain West Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "uc-davis-aggies",
+    "name": "UC Davis Aggies",
+    "city": "UC Davis",
+    "nickname": "Aggies",
+    "abbreviation": "UCD",
+    "espnId": "302",
     "conference": "Mountain West Conference"
   },
   {
@@ -2400,12 +2341,12 @@
   },
   {
     "sport": "ncaam",
-    "slug": "utah-state-aggies",
-    "name": "Utah State Aggies",
-    "city": "Utah State",
-    "nickname": "Aggies",
-    "abbreviation": "USU",
-    "espnId": "328",
+    "slug": "utep-miners",
+    "name": "UTEP Miners",
+    "city": "UTEP",
+    "nickname": "Miners",
+    "abbreviation": "UTEP",
+    "espnId": "2638",
     "conference": "Mountain West Conference"
   },
   {
@@ -2520,12 +2461,12 @@
   },
   {
     "sport": "ncaam",
-    "slug": "little-rock-trojans",
-    "name": "Little Rock Trojans",
-    "city": "Little Rock",
-    "nickname": "Trojans",
-    "abbreviation": "LR",
-    "espnId": "2031",
+    "slug": "lindenwood-lions",
+    "name": "Lindenwood Lions",
+    "city": "Lindenwood",
+    "nickname": "Lions",
+    "abbreviation": "LIN",
+    "espnId": "2815",
     "conference": "Ohio Valley Conference"
   },
   {
@@ -2560,22 +2501,22 @@
   },
   {
     "sport": "ncaam",
+    "slug": "southern-indiana-screaming-eagles",
+    "name": "Southern Indiana Screaming Eagles",
+    "city": "Southern Indiana",
+    "nickname": "Screaming Eagles",
+    "abbreviation": "USI",
+    "espnId": "88",
+    "conference": "Ohio Valley Conference"
+  },
+  {
+    "sport": "ncaam",
     "slug": "tennessee-state-tigers",
     "name": "Tennessee State Tigers",
     "city": "Tennessee State",
     "nickname": "Tigers",
     "abbreviation": "TNST",
     "espnId": "2634",
-    "conference": "Ohio Valley Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "tennessee-tech-golden-eagles",
-    "name": "Tennessee Tech Golden Eagles",
-    "city": "Tennessee Tech",
-    "nickname": "Golden Eagles",
-    "abbreviation": "TNTC",
-    "espnId": "2635",
     "conference": "Ohio Valley Conference"
   },
   {
@@ -2597,6 +2538,96 @@
     "abbreviation": "WIU",
     "espnId": "2710",
     "conference": "Ohio Valley Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "boise-state-broncos",
+    "name": "Boise State Broncos",
+    "city": "Boise State",
+    "nickname": "Broncos",
+    "abbreviation": "BOIS",
+    "espnId": "68",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "colorado-state-rams",
+    "name": "Colorado State Rams",
+    "city": "Colorado State",
+    "nickname": "Rams",
+    "abbreviation": "CSU",
+    "espnId": "36",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "fresno-state-bulldogs",
+    "name": "Fresno State Bulldogs",
+    "city": "Fresno State",
+    "nickname": "Bulldogs",
+    "abbreviation": "FRES",
+    "espnId": "278",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "gonzaga-bulldogs",
+    "name": "Gonzaga Bulldogs",
+    "city": "Gonzaga",
+    "nickname": "Bulldogs",
+    "abbreviation": "GONZ",
+    "espnId": "2250",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "oregon-state-beavers",
+    "name": "Oregon State Beavers",
+    "city": "Oregon State",
+    "nickname": "Beavers",
+    "abbreviation": "ORST",
+    "espnId": "204",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "san-diego-state-aztecs",
+    "name": "San Diego State Aztecs",
+    "city": "San Diego State",
+    "nickname": "Aztecs",
+    "abbreviation": "SDSU",
+    "espnId": "21",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "texas-state-bobcats",
+    "name": "Texas State Bobcats",
+    "city": "Texas State",
+    "nickname": "Bobcats",
+    "abbreviation": "TXST",
+    "espnId": "326",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "utah-state-aggies",
+    "name": "Utah State Aggies",
+    "city": "Utah State",
+    "nickname": "Aggies",
+    "abbreviation": "USU",
+    "espnId": "328",
+    "conference": "Pac-12 Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "washington-state-cougars",
+    "name": "Washington State Cougars",
+    "city": "Washington State",
+    "nickname": "Cougars",
+    "abbreviation": "WSU",
+    "espnId": "265",
+    "conference": "Pac-12 Conference"
   },
   {
     "sport": "ncaam",
@@ -2910,6 +2941,16 @@
   },
   {
     "sport": "ncaam",
+    "slug": "tennessee-tech-golden-eagles",
+    "name": "Tennessee Tech Golden Eagles",
+    "city": "Tennessee Tech",
+    "nickname": "Golden Eagles",
+    "abbreviation": "TNTC",
+    "espnId": "2635",
+    "conference": "Southern Conference"
+  },
+  {
+    "sport": "ncaam",
     "slug": "the-citadel-bulldogs",
     "name": "The Citadel Bulldogs",
     "city": "The Citadel",
@@ -3200,16 +3241,6 @@
   },
   {
     "sport": "ncaam",
-    "slug": "denver-pioneers",
-    "name": "Denver Pioneers",
-    "city": "Denver",
-    "nickname": "Pioneers",
-    "abbreviation": "DEN",
-    "espnId": "2172",
-    "conference": "Summit League"
-  },
-  {
-    "sport": "ncaam",
     "slug": "kansas-city-roos",
     "name": "Kansas City Roos",
     "city": "Kansas City",
@@ -3360,6 +3391,16 @@
   },
   {
     "sport": "ncaam",
+    "slug": "louisiana-tech-bulldogs",
+    "name": "Louisiana Tech Bulldogs",
+    "city": "Louisiana Tech",
+    "nickname": "Bulldogs",
+    "abbreviation": "LT",
+    "espnId": "2348",
+    "conference": "Sun Belt Conference"
+  },
+  {
+    "sport": "ncaam",
     "slug": "marshall-thundering-herd",
     "name": "Marshall Thundering Herd",
     "city": "Marshall",
@@ -3400,16 +3441,6 @@
   },
   {
     "sport": "ncaam",
-    "slug": "texas-state-bobcats",
-    "name": "Texas State Bobcats",
-    "city": "Texas State",
-    "nickname": "Bobcats",
-    "abbreviation": "TXST",
-    "espnId": "326",
-    "conference": "Sun Belt Conference"
-  },
-  {
-    "sport": "ncaam",
     "slug": "troy-trojans",
     "name": "Troy Trojans",
     "city": "Troy",
@@ -3440,22 +3471,52 @@
   },
   {
     "sport": "ncaam",
-    "slug": "california-baptist-lancers",
-    "name": "California Baptist Lancers",
-    "city": "California Baptist",
-    "nickname": "Lancers",
-    "abbreviation": "CBU",
-    "espnId": "2856",
+    "slug": "austin-peay-governors",
+    "name": "Austin Peay Governors",
+    "city": "Austin Peay",
+    "nickname": "Governors",
+    "abbreviation": "APSU",
+    "espnId": "2046",
     "conference": "United Athletic Conference"
   },
   {
     "sport": "ncaam",
-    "slug": "southern-utah-thunderbirds",
-    "name": "Southern Utah Thunderbirds",
-    "city": "Southern Utah",
-    "nickname": "Thunderbirds",
-    "abbreviation": "SUU",
-    "espnId": "253",
+    "slug": "central-arkansas-bears",
+    "name": "Central Arkansas Bears",
+    "city": "Central Arkansas",
+    "nickname": "Bears",
+    "abbreviation": "CARK",
+    "espnId": "2110",
+    "conference": "United Athletic Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "eastern-kentucky-colonels",
+    "name": "Eastern Kentucky Colonels",
+    "city": "Eastern Kentucky",
+    "nickname": "Colonels",
+    "abbreviation": "EKU",
+    "espnId": "2198",
+    "conference": "United Athletic Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "little-rock-trojans",
+    "name": "Little Rock Trojans",
+    "city": "Little Rock",
+    "nickname": "Trojans",
+    "abbreviation": "LR",
+    "espnId": "2031",
+    "conference": "United Athletic Conference"
+  },
+  {
+    "sport": "ncaam",
+    "slug": "north-alabama-lions",
+    "name": "North Alabama Lions",
+    "city": "North Alabama",
+    "nickname": "Lions",
+    "abbreviation": "UNA",
+    "espnId": "2453",
     "conference": "United Athletic Conference"
   },
   {
@@ -3480,32 +3541,22 @@
   },
   {
     "sport": "ncaam",
-    "slug": "utah-tech-trailblazers",
-    "name": "Utah Tech Trailblazers",
-    "city": "Utah Tech",
-    "nickname": "Trailblazers",
-    "abbreviation": "UTU",
-    "espnId": "3101",
+    "slug": "west-georgia-wolves",
+    "name": "West Georgia Wolves",
+    "city": "West Georgia",
+    "nickname": "Wolves",
+    "abbreviation": "WGA",
+    "espnId": "2698",
     "conference": "United Athletic Conference"
   },
   {
     "sport": "ncaam",
-    "slug": "utah-valley-wolverines",
-    "name": "Utah Valley Wolverines",
-    "city": "Utah Valley",
-    "nickname": "Wolverines",
-    "abbreviation": "UVU",
-    "espnId": "3084",
-    "conference": "United Athletic Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "gonzaga-bulldogs",
-    "name": "Gonzaga Bulldogs",
-    "city": "Gonzaga",
-    "nickname": "Bulldogs",
-    "abbreviation": "GONZ",
-    "espnId": "2250",
+    "slug": "denver-pioneers",
+    "name": "Denver Pioneers",
+    "city": "Denver",
+    "nickname": "Pioneers",
+    "abbreviation": "DEN",
+    "espnId": "2172",
     "conference": "West Coast Conference"
   },
   {
@@ -3516,16 +3567,6 @@
     "nickname": "Lions",
     "abbreviation": "LMU",
     "espnId": "2351",
-    "conference": "West Coast Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "oregon-state-beavers",
-    "name": "Oregon State Beavers",
-    "city": "Oregon State",
-    "nickname": "Beavers",
-    "abbreviation": "ORST",
-    "espnId": "204",
     "conference": "West Coast Conference"
   },
   {
@@ -3606,16 +3647,6 @@
     "nickname": "Redhawks",
     "abbreviation": "SEA",
     "espnId": "2547",
-    "conference": "West Coast Conference"
-  },
-  {
-    "sport": "ncaam",
-    "slug": "washington-state-cougars",
-    "name": "Washington State Cougars",
-    "city": "Washington State",
-    "nickname": "Cougars",
-    "abbreviation": "WSU",
-    "espnId": "265",
     "conference": "West Coast Conference"
   }
 ]
