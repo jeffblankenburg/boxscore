@@ -23,19 +23,29 @@ const DIGEST_REVALIDATE_S = 300;
 
 export function getDigest(sport: string, date: string): Promise<Digest | null> {
   return cachedRead(
-    async () => {
-      const { data, error } = await supabaseAdmin()
-        .from("daily_digests")
-        .select("sport, date, generated_at, game_count, mode, html, email_html")
-        .eq("sport", sport)
-        .eq("date", date)
-        .maybeSingle<Digest>();
-      if (error) throw new Error(`getDigest: ${error.message}`);
-      return data ?? null;
-    },
+    () => getDigestUncached(sport, date),
     ["digest", sport, date],
     DIGEST_REVALIDATE_S,
   );
+}
+
+/**
+ * Direct read for the send cron, which must see what generate just wrote.
+ * getDigest caches "no row" too, and the Data Cache serves an expired entry
+ * while refreshing it in the background, so a page request made before the
+ * generate cron can leave the send reading null for a digest that exists.
+ * That raised a false "no digest" alert for MLB on 2026-12-28; for football,
+ * where a missing digest means "no games", it would silently skip the send.
+ */
+export async function getDigestUncached(sport: string, date: string): Promise<Digest | null> {
+  const { data, error } = await supabaseAdmin()
+    .from("daily_digests")
+    .select("sport, date, generated_at, game_count, mode, html, email_html")
+    .eq("sport", sport)
+    .eq("date", date)
+    .maybeSingle<Digest>();
+  if (error) throw new Error(`getDigest: ${error.message}`);
+  return data ?? null;
 }
 
 /**

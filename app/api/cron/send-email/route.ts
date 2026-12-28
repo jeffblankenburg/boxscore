@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDigest } from "@/lib/digests";
+import { getDigestUncached } from "@/lib/digests";
 import { getSportRow } from "@/lib/sports";
 import { paceBatch } from "@/lib/send-pacing";
 import { featuresFor } from "@/lib/sport-features";
@@ -75,7 +75,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ ok: true, ...result });
     }
 
-    const digest = await getDigest(sport, date);
+    const digest = await getDigestUncached(sport, date);
     if (!digest || !digest.email_html) {
       // Football (sendsOnGameDaysOnly) skips persisting a digest on game-less
       // days, so a missing digest is expected, not a failure — record a clean
