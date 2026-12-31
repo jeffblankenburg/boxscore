@@ -1,9 +1,9 @@
 // Per-team NBA/WNBA digest data. Modeled on the MLB team digest
 // (lib/render-team-email.ts) but built on the football "bundle + filter"
 // pattern: one read of the cached daily payload, then filter every section to
-// the subscribed team. No per-team ESPN calls — games, box scores, standings,
-// the 14-day upcoming window, transactions, and full per-team rosters all come
-// from the same daily_raw row the league digest uses.
+// the subscribed team. Games, box scores, standings, and transactions come from
+// the same daily_raw rows the league digest uses. The roster, the season
+// schedule, and an off day's most recent box score are per-team ESPN calls.
 
 import type { Team } from "./teams";
 import { findTeam } from "./teams";
@@ -23,9 +23,15 @@ import {
   reconcileAthletes,
   teamGamesPlayedByAbbr,
   fetchAthleteSeasonStatsRaw,
+  fetchTeamScheduleRaw,
+  parseTeamSchedule,
+  fetchSummaryRaw,
+  parseSummaryEvent,
+  parseBoxscore,
   parseAthleteSeasonStats,
   type AthleteRecord,
   type BasketballScoreboardEvent,
+  type BasketballScheduleGame,
   type BasketballConferenceStandings,
   type BasketballStandingsEntry,
   type BasketballTransaction,
@@ -33,7 +39,9 @@ import {
 } from "./basketball";
 import { seasonForDate as nbaSeasonForDate } from "./nba";
 import { seasonForDate as wnbaSeasonForDate } from "./wnba";
-import { prettyDate } from "./dates";
+import { seasonForDate as ncaamSeasonForDate } from "./ncaam";
+import { seasonForDate as ncaawSeasonForDate } from "./ncaaw";
+import { prettyDate, etDateFromISO, addDaysToISO } from "./dates";
 
 // Same three-way split as the MLB team digest: the team played on the digest
 // date; the season's live but they were off; or the season's over.
@@ -62,6 +70,9 @@ export type BasketballTeamData = {
   // The team's game(s) on the digest date — usually 0 or 1 (basketball has no
   // doubleheaders, but keep it a list to mirror the box-score section shape).
   games: BasketballGameDetail[];
+  // The team's most recent completed game before the digest date, so the web
+  // page still shows a box score on off days. Null when `games` is non-empty.
+  lastGame: BasketballGameDetail | null;
   // The team's conference standings table + their 1-based position in it, so
   // the renderer can show the full table with the team highlighted.
   conference: BasketballConferenceStandings | null;
@@ -76,13 +87,90 @@ export type BasketballTeamData = {
   // Full roster (from ESPN's roster endpoint) with season averages joined in,
   // sorted by scoring; players yet to appear sink to the bottom.
   roster: BasketballTeamPlayer[];
-  // The team's scheduled games in the 14-day upcoming window.
-  upcoming: BasketballScoreboardEvent[];
+  // The team's games in the 14 days after the digest date.
+  upcoming: BasketballScheduleGame[];
+  // Full season, oldest first: regular season, play-in and playoffs. Games after
+  // the digest date carry no scores. Empty when ESPN's schedule fetch failed.
+  schedule: BasketballScheduleGame[];
   transactions: BasketballTransaction[];
 };
 
 function seasonFor(sport: BasketballLeagueSlug, date: string): number {
-  return sport === "nba" ? nbaSeasonForDate(date) : wnbaSeasonForDate(date);
+  switch (sport) {
+    case "nba": return nbaSeasonForDate(date);
+    case "wnba": return wnbaSeasonForDate(date);
+    case "ncaam": return ncaamSeasonForDate(date);
+    case "ncaaw": return ncaawSeasonForDate(date);
+  }
+}
+
+const UPCOMING_DAYS = 14;
+const PRESEASON = 1;
+
+function isPlayedBy(g: BasketballScheduleGame, date: string): boolean {
+  return g.status === "final" && etDateFromISO(g.date) <= date;
+}
+
+// Every season type for one season, oldest first. Type 5 (play-in) is NBA only.
+async function fetchSeasonSchedule(
+  sport: BasketballLeagueSlug,
+  teamId: string,
+  season: number,
+): Promise<BasketballScheduleGame[]> {
+  const types = sport === "nba" ? [PRESEASON, 2, 5, 3] : [PRESEASON, 2, 3];
+  const raws = await Promise.all(types.map((t) => fetchTeamScheduleRaw(sport, teamId, season, t)));
+  return raws
+    .flatMap((r) => parseTeamSchedule(r, teamId))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// The season schedule as of `date`. Before a season's first game (preseason
+// included) it falls back a year, so an offseason page shows the last real
+// season, as the football pages do. Best-effort: null when ESPN fails.
+async function loadSchedule(
+  sport: BasketballLeagueSlug,
+  teamId: string,
+  date: string,
+): Promise<BasketballScheduleGame[] | null> {
+  if (!teamId) return null;
+  try {
+    const season = seasonFor(sport, date);
+    const current = await fetchSeasonSchedule(sport, teamId, season);
+    if (current.some((g) => isPlayedBy(g, date))) return current;
+    const previous = await fetchSeasonSchedule(sport, teamId, season - 1);
+    return previous.length > 0 ? previous : current;
+  } catch (err) {
+    console.error(`[basketball-team] schedule fetch failed for ${sport}/${teamId}: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+async function loadGame(sport: BasketballLeagueSlug, eventId: string): Promise<BasketballGameDetail | null> {
+  try {
+    const raw = await fetchSummaryRaw(sport, eventId);
+    const event = parseSummaryEvent(raw);
+    return event ? { event, box: parseBoxscore(raw, eventId) ?? undefined } : null;
+  } catch (err) {
+    console.error(`[basketball-team] last game fetch failed for ${sport}/${eventId}: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+// Upcoming-window fallback for when the schedule fetch fails.
+function eventToScheduleGame(e: BasketballScoreboardEvent, teamId: string): BasketballScheduleGame {
+  const isHome = e.home.team.id === teamId;
+  return {
+    eventId: e.id,
+    date: e.date,
+    timeValid: true,
+    status: e.status,
+    statusDetail: e.statusDetail,
+    seasonType: e.seasonType,
+    isHome,
+    opponent: isHome ? e.away.team : e.home.team,
+    teamScore: null,
+    oppScore: null,
+  };
 }
 
 // Roster fallback when ESPN's roster endpoint is down: the byathlete feed
@@ -155,13 +243,8 @@ export async function loadBasketballTeamData(
 
   const games = data.games.filter((g) => isTeamEvent(g.event));
 
-  // Don't filter by status: the window is strictly after the digest date, so
-  // in live operation these are all scheduled. On a historical regen they read
-  // as final, but the section still shows the matchup + scheduled tipoff — a
-  // status filter would blank it out (and mis-flag mid-season as offseason).
-  const upcoming = data.upcomingEvents
-    .filter(isTeamEvent)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  // Start the schedule now and await it below, so it overlaps the roster fetch.
+  const seasonGamesPromise = loadSchedule(sport, espn.id, date);
 
   const conference =
     data.standings.conferences.find((c) =>
@@ -233,6 +316,31 @@ export async function loadBasketballTeamData(
   }
   roster.sort((a, b) => (b.stats.avgPoints ?? -1) - (a.stats.avgPoints ?? -1));
 
+  const seasonGames = await seasonGamesPromise;
+
+  // Prefer the team's own schedule: the league window is built from the daily
+  // scoreboard, which lists only a featured subset of college games. Don't
+  // require status "scheduled": on a historical regen these games read as final,
+  // and dropping them would mis-flag mid-season as offseason.
+  const windowEnd = addDaysToISO(date, UPCOMING_DAYS);
+  const upcoming = (
+    seasonGames ??
+    data.upcomingEvents.filter(isTeamEvent).map((e) => eventToScheduleGame(e, espn.id))
+  )
+    .filter((g) => {
+      const day = etDateFromISO(g.date);
+      return day > date && day <= windowEnd && g.status !== "postponed" && g.status !== "other";
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  // Point-in-time: a game after the digest date hasn't happened yet here.
+  const schedule = (seasonGames ?? [])
+    .filter((g) => g.seasonType !== PRESEASON)
+    .map((g) => (isPlayedBy(g, date) ? g : { ...g, teamScore: null, oppScore: null }));
+
+  const last = games.length > 0 ? undefined : seasonGames?.filter((g) => isPlayedBy(g, date)).at(-1);
+  const lastGame = last ? await loadGame(sport, last.eventId) : null;
+
   // Team edition: this team's moves since ITS previous game (not the league's),
   // so an off-day signing during the team's multi-day gap still surfaces the
   // next time the team plays. teamAbbr matches ESPN's abbreviation, as the raw
@@ -255,6 +363,7 @@ export async function loadBasketballTeamData(
     prettyDate: prettyDate(date),
     mode,
     games,
+    lastGame,
     conference,
     teamRank: teamIdx >= 0 ? teamIdx + 1 : null,
     apRank,
@@ -262,6 +371,7 @@ export async function loadBasketballTeamData(
     isPreseason: data.isPreseason,
     roster,
     upcoming,
+    schedule,
     transactions,
   };
 }

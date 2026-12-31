@@ -453,6 +453,111 @@ function extractSide(
   };
 }
 
+// ---- Team schedule --------------------------------------------------------
+
+// One game on a team's season schedule, from that team's side.
+export type BasketballScheduleGame = {
+  eventId: string;
+  date: string;             // ISO 8601 UTC tipoff
+  timeValid: boolean;       // false = tip time not announced (ESPN parks it at midnight ET)
+  status: BasketballGameStatus;
+  statusDetail: string;
+  seasonType: number;       // see BasketballScoreboardEvent.seasonType; 5 = NBA play-in
+  isHome: boolean;
+  opponent: BasketballTeam;
+  teamScore: number | null; // null until final
+  oppScore: number | null;
+};
+
+// ESPN returns one season type per call, and omitting seasontype returns only
+// the current phase for the NBA and college, so the loader asks for each.
+export async function fetchTeamScheduleRaw(
+  league: BasketballLeagueSlug,
+  teamId: string,
+  season: number,
+  seasonType: number,
+): Promise<unknown> {
+  return getJson(
+    `${SCOREBOARD_BASE}/${espnSlugFor(league)}/teams/${teamId}/schedule` +
+    `?season=${season}&seasontype=${seasonType}`,
+  );
+}
+
+export function parseTeamSchedule(raw: unknown, teamId: string): BasketballScheduleGame[] {
+  const events = (raw as { events?: Array<Record<string, unknown>> } | null)?.events ?? [];
+  const out: BasketballScheduleGame[] = [];
+  for (const ev of events) {
+    const comp = (ev.competitions as Array<Record<string, unknown>> | undefined)?.[0];
+    const competitors = (comp?.competitors as Array<Record<string, unknown>> | undefined) ?? [];
+    const idOf = (c: Record<string, unknown>) => String((c.team as { id?: unknown } | undefined)?.id ?? "");
+    const mine = competitors.find((c) => idOf(c) === teamId);
+    const opp = competitors.find((c) => idOf(c) !== teamId);
+    if (!comp || !mine || !opp) continue;
+    const type = ((comp.status as Record<string, unknown> | undefined)?.type as Record<string, unknown> | undefined) ?? {};
+    const status = classifyStatus(String(type.id ?? ""));
+    const scoreOf = (c: Record<string, unknown>): number | null => {
+      const v = (c.score as { value?: unknown } | null | undefined)?.value;
+      return status === "final" && typeof v === "number" ? v : null;
+    };
+    const t = opp.team as Record<string, unknown>;
+    const location = String(t.location ?? "");
+    const displayName = String(t.displayName ?? "");
+    // This feed has no nickname field, and shortDisplayName abbreviates some
+    // ("Blazers"), which would break nickname links. Strip the city instead.
+    const name = location && displayName.startsWith(`${location} `)
+      ? displayName.slice(location.length + 1)
+      : String(t.shortDisplayName ?? displayName);
+    out.push({
+      eventId: String(ev.id),
+      date: String(ev.date),
+      timeValid: ev.timeValid !== false,
+      status,
+      statusDetail: String(type.shortDetail ?? type.description ?? ""),
+      seasonType: Number((ev.seasonType as { type?: unknown } | undefined)?.type ?? 0),
+      isHome: mine.homeAway === "home",
+      opponent: { id: String(t.id), abbreviation: String(t.abbreviation ?? ""), location, name, displayName },
+      teamScore: scoreOf(mine),
+      oppScore: scoreOf(opp),
+    });
+  }
+  return out;
+}
+
+// A scoreboard event rebuilt from a /summary envelope, so one game can render
+// without its day's scoreboard. That matters for college: the daily scoreboard
+// we cache lists only a featured subset (13 of 77 men's games on 2026-12-29).
+// Reshapes the header into the scoreboard's form and reuses parseScoreboard;
+// the differences are string-only linescores, a flat rank, and an array of
+// series (season + playoff) whose playoff entry carries the round name.
+export function parseSummaryEvent(raw: unknown): BasketballScoreboardEvent | null {
+  const data = raw as { header?: Record<string, unknown>; gameInfo?: { venue?: unknown } } | null;
+  const header = data?.header;
+  const comp = (header?.competitions as Array<Record<string, unknown>> | undefined)?.[0];
+  if (!header || !comp) return null;
+  const series = Array.isArray(comp.series)
+    ? (comp.series as Array<Record<string, unknown>>).find((s) => s.type === "playoff")
+    : undefined;
+  const competitors = ((comp.competitors as Array<Record<string, unknown>> | undefined) ?? []).map((c) => ({
+    ...c,
+    curatedRank: { current: c.rank },
+    linescores: ((c.linescores as Array<{ displayValue?: unknown }> | undefined) ?? [])
+      .map((l, i) => ({ period: i + 1, value: l.displayValue })),
+  }));
+  const event = {
+    id: header.id,
+    date: comp.date,
+    season: header.season,
+    competitions: [{
+      ...comp,
+      competitors,
+      venue: data?.gameInfo?.venue,
+      series,
+      notes: series?.description ? [{ headline: series.description }] : [],
+    }],
+  };
+  return parseScoreboard({ events: [event] })[0] ?? null;
+}
+
 // ---- Rankings (college only) ----------------------------------------------
 
 export type BasketballRankingTeam = {

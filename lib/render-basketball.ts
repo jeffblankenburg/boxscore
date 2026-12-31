@@ -70,7 +70,7 @@ function rankBadge(rank: number | null | undefined): string {
 // A team's label in scores/box headers: rank badge + linked name. College shows
 // the SCHOOL (location) and links by espnId — nicknames collide across 362
 // teams; the pros show the nickname and link by it.
-function teamLabel(team: BasketballTeam, web: boolean, league: BasketballLeague): string {
+export function teamLabel(team: BasketballTeam, web: boolean, league: BasketballLeague): string {
   if (isCollege(league)) {
     const display = team.location || team.name;
     return rankBadge(team.rank) + teamLinkByEspnId(league, team.id, display, web);

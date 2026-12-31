@@ -6,11 +6,11 @@
 
 import type { BasketballTeamData, BasketballTeamPlayer } from "./basketball-team";
 import type {
-  BasketballScoreboardEvent,
+  BasketballScheduleGame,
   BasketballStandingsEntry,
   BasketballTransaction,
 } from "./basketball";
-import { renderGameBlock, initialLast, escapeHtml, teamNameLink, playerNameLink, txDateLabel, compareBasketballStanding } from "./render-basketball";
+import { renderGameBlock, initialLast, escapeHtml, teamLabel, playerNameLink, txDateLabel, compareBasketballStanding } from "./render-basketball";
 import { nextDay, prettyDate, timeInET, etDateFromISO } from "./dates";
 
 // Stat formatters. Averages → 1 decimal; GP → integer; percentages → ".476"
@@ -79,15 +79,19 @@ function renderBody(data: BasketballTeamData, web: boolean): string {
     renderHeading(data),
     renderStandings(data, web, league),
   ];
-  // The box score is game-specific — only on days the team played. But the
+  // On an off day the web page shows the team's most recent game instead; email
+  // only goes out the morning after a game, so it never needs that fallback. The
   // roster stat sheet is SEASON averages, meaningful every day, so it always
   // renders (this is where the NBA digest departs from MLB, which gates its
   // per-game stat sheet to game days).
   if (data.mode === "game") sections.push(renderGame(data, web, league));
+  else if (web) sections.push(renderLastGame(data, web, league));
   sections.push(
     renderRoster(data, web, league),
     renderUpcoming(data, web, league),
     renderTransactions(data.transactions),
+    // Last, because it's up to 82 games long. Web only, to keep email short.
+    web ? renderSchedule(data, web, league) : "",
   );
   return sections.filter((s) => s.length > 0).join("\n");
 }
@@ -136,7 +140,7 @@ function renderStandingsRow(entry: BasketballStandingsEntry, rank: number, isMe:
     return `<td class="bb-st-stat">${escapeHtml(stat?.displayValue ?? "")}</td>`;
   }).join("");
   const cls = isMe ? ' class="bb-st-me"' : "";
-  return `<tr${cls}><td class="bb-st-rank">${rank}</td><td class="bb-st-team">${teamNameLink(entry.team.name, web, league)}</td>${cells}</tr>`;
+  return `<tr${cls}><td class="bb-st-rank">${rank}</td><td class="bb-st-team">${teamLabel(entry.team, web, league)}</td>${cells}</tr>`;
 }
 
 // ---- The team's game (full box score) -------------------------------------
@@ -148,6 +152,18 @@ function renderGame(data: BasketballTeamData, web: boolean, league: BasketballTe
 <section class="bb-section">
   <h2 class="bb-section-title">${data.games.length > 1 ? "Latest Games" : "Latest Game"}</h2>
   ${blocks}
+</section>
+`.trim();
+}
+
+// The day the game was played, since the page's own dateline is a later day.
+function renderLastGame(data: BasketballTeamData, web: boolean, league: BasketballTeamData["sport"]): string {
+  if (!data.lastGame) return "";
+  const { event, box } = data.lastGame;
+  return `
+<section class="bb-section">
+  <h2 class="bb-section-title">Latest Game (${escapeHtml(prettyDate(etDateFromISO(event.date)))})</h2>
+  ${renderGameBlock(event, box, web, league)}
 </section>
 `.trim();
 }
@@ -209,17 +225,18 @@ function dayLabel(iso: string): string {
   }).format(new Date(iso));
 }
 
+function tipTime(g: BasketballScheduleGame): string {
+  return g.timeValid ? timeInET(g.date) : "TBD";
+}
+
 function renderUpcoming(data: BasketballTeamData, web: boolean, league: BasketballTeamData["sport"]): string {
   const games = data.upcoming.slice(0, 7);
   if (games.length === 0) return "";
-  const rows = games.map((e: BasketballScoreboardEvent) => {
-    // Home/away by ESPN id (the boxscore abbreviation disagrees with ESPN's).
-    const home = e.home.team.id === data.espnId;
-    const opp = home ? e.away.team.name : e.home.team.name;
-    const matchup = `${home ? "vs " : "@ "}${teamNameLink(opp, web, league)}`;
+  const rows = games.map((g) => {
+    const matchup = `${g.isHome ? "vs " : "@ "}${teamLabel(g.opponent, web, league)}`;
     return `<li class="bb-upcoming-row">
       <span class="bb-upcoming-matchup">${matchup}</span>
-      <span class="bb-upcoming-time">${escapeHtml(dayLabel(e.date))}, ${escapeHtml(timeInET(e.date))}</span>
+      <span class="bb-upcoming-time">${escapeHtml(dayLabel(g.date))}, ${escapeHtml(tipTime(g))}</span>
     </li>`;
   }).join("");
   return `
@@ -260,6 +277,46 @@ function renderTransactions(transactions: BasketballTransaction[]): string {
 <section class="bb-section">
   <h2 class="bb-section-title">Transactions</h2>
   ${blocks}
+</section>
+`.trim();
+}
+
+// ---- Season schedule + results --------------------------------------------
+
+function scheduleResult(g: BasketballScheduleGame): string {
+  if (g.teamScore != null && g.oppScore != null) {
+    const wl = g.teamScore > g.oppScore ? "W" : "L";
+    return `<span class="bb-sch-wl">${wl}</span> ${g.teamScore}&ndash;${g.oppScore}`;
+  }
+  const text = g.status === "postponed" || g.status === "other" ? g.statusDetail : tipTime(g);
+  return `<span class="bb-sch-upcoming">${escapeHtml(text)}</span>`;
+}
+
+// One table per month, which the web stylesheet flows into columns.
+function renderSchedule(data: BasketballTeamData, web: boolean, league: BasketballTeamData["sport"]): string {
+  if (data.schedule.length === 0) return "";
+  const byMonth = new Map<string, BasketballScheduleGame[]>();
+  for (const g of data.schedule) {
+    const month = etDateFromISO(g.date).slice(0, 7);
+    (byMonth.get(month) ?? byMonth.set(month, []).get(month)!).push(g);
+  }
+  const months = [...byMonth].map(([month, games]) => {
+    const label = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" })
+      .format(new Date(`${month}-01T00:00:00Z`));
+    const rows = games.map((g) => `<tr>
+        <td class="bb-sch-date">${Number(etDateFromISO(g.date).slice(8))}</td>
+        <td class="bb-sch-opp">${g.isHome ? "vs" : "@"} ${teamLabel(g.opponent, web, league)}</td>
+        <td class="bb-sch-res">${scheduleResult(g)}</td>
+      </tr>`).join("");
+    return `<div class="bb-sch-month">
+    <h3 class="bb-team-caption">${escapeHtml(label)}</h3>
+    <table class="bb-sched-table"><tbody>${rows}</tbody></table>
+  </div>`;
+  }).join("");
+  return `
+<section class="bb-section">
+  <h2 class="bb-section-title">Schedule</h2>
+  <div class="bb-sched-cols">${months}</div>
 </section>
 `.trim();
 }

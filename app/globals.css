@@ -1572,6 +1572,22 @@ a.subscribe-button-outline:hover, .subscribe-button-outline:hover {
 .bb-st-team { text-align: left !important; font-size: 12px; }
 .bb-st-stat { min-width: 36px; }
 
+/* Team page season schedule (web only): one table per month, flowed into columns
+   because an NBA season is 82 rows. */
+.bb-sched-cols { column-count: 3; column-gap: 20px; }
+.bb-sch-month { break-inside: avoid; page-break-inside: avoid; margin: 0 0 14px; }
+.bb-sch-month .bb-team-caption { margin-top: 0; }
+.bb-sched-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 0; }
+.bb-sched-table td { border-top: none; padding: 2px 4px; text-align: left; white-space: nowrap; }
+.bb-sched-table tbody tr:nth-child(even) td { background-color: rgba(0, 0, 0, 0.025); }
+.bb-sched-table td.bb-sch-date { width: 26px; text-align: right; color: #6a6354; }
+.bb-sched-table td.bb-sch-opp { text-overflow: ellipsis; }
+.bb-sched-table td.bb-sch-res { width: 88px; text-align: right; font-variant-numeric: tabular-nums; }
+.bb-sch-wl { font-weight: 700; }
+.bb-sch-upcoming { color: #6a6354; font-style: italic; }
+@media (max-width: 900px) { .bb-sched-cols { column-count: 2; } }
+@media (max-width: 600px) { .bb-sched-cols { column-count: 1; } }
+
 /* Football digest — NFL + NCAAF share the same renderer
    (lib/sports/football/render/digest.ts) and classes. Mirrored in
    FOOTBALL_EMAIL_STYLES for email; keep the two stylesheets in sync. Same
