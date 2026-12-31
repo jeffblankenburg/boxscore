@@ -11,7 +11,7 @@ import { supabaseAdmin } from "./supabase";
 import { getCachedDailyRawPayload } from "./daily-raw";
 import { prettyDate, etDateFromISO } from "./dates";
 import {
-  fetchScoreboardRaw,
+  fetchFullScoreboardRaw,
   fetchScoreboardRangeRaw,
   fetchSummaryRaw,
   fetchStandingsRaw,
@@ -75,7 +75,8 @@ export type BasketballRaw = {
   // pro leagues (and when the fetch failed).
   rankings?: unknown;
   // Keyed by event id (stringified). Only final games are fetched; in-
-  // progress/scheduled games have no summary yet.
+  // progress/scheduled games have no summary yet. College entries hold just the
+  // summary's `boxscore` (see fetchGameSummaries).
   games: Record<string, unknown>;
   // Season number used for the standings fetch. Stored so a future
   // re-render can reason about which season the blob represents without
@@ -166,6 +167,36 @@ async function upsertBasketballRaw(
 
 // ---- Fetch + transform ----------------------------------------------------
 
+// ESPN's edge blocks datacenter IPs under burst load (see lib/espn-fetch), and a
+// college night is up to ~180 games. 15 is a full NBA slate, the burst this
+// fetch has always sent.
+const SUMMARY_CONCURRENCY = 15;
+
+// Per-final-game summaries, keyed by event id. A failed pro game fails the run
+// so the cron retries. College differs in two ways because of its volume: one
+// bad game is skipped (its score still shows) rather than sinking the digest,
+// and only the box score is kept. A full summary is ~400KB, mostly play-by-play
+// that nothing reads, so storing them whole would add ~30MB to a busy night's row.
+async function fetchGameSummaries(
+  sport: BasketballLeagueSlug,
+  eventIds: string[],
+): Promise<Record<string, unknown>> {
+  const college = isCollegeBasketball(sport);
+  const games: Record<string, unknown> = {};
+  for (let i = 0; i < eventIds.length; i += SUMMARY_CONCURRENCY) {
+    await Promise.all(eventIds.slice(i, i + SUMMARY_CONCURRENCY).map(async (id) => {
+      try {
+        const raw = await fetchSummaryRaw(sport, id);
+        games[id] = college ? { boxscore: (raw as { boxscore?: unknown }).boxscore } : raw;
+      } catch (err) {
+        if (!college) throw err;
+        console.error(`[basketball] summary fetch failed for ${sport}/${id}: ${(err as Error).message}`);
+      }
+    }));
+  }
+  return games;
+}
+
 async function fetchBasketballRaw(
   sport: BasketballLeagueSlug,
   date: string,
@@ -185,7 +216,7 @@ async function fetchBasketballRaw(
   // night, and preseason exhibition W-L only lives under seasontype=1 — so a
   // preseason digest must scope those two pulls to type 1 or the standings are
   // meaningless. A mixed or empty slate falls back to regular season.
-  const scoreboardRaw = await fetchScoreboardRaw(sport, date);
+  const scoreboardRaw = await fetchFullScoreboardRaw(sport, date);
   const events = parseScoreboard(scoreboardRaw);
   const preseason = events.length > 0 && events.every((e) => e.seasonType === 1);
   const statSeasonType = preseason ? 1 : 2;
@@ -233,17 +264,8 @@ async function fetchBasketballRaw(
       : Promise.resolve(null),
   ]);
 
-  // Per-final-game summaries in parallel. ESPN tolerates burst requests at
-  // basketball-sized fan-outs (NBA peaks at ~15 games/day in the regular
-  // season; postseason is 1–4). If it ever becomes a problem, swap in a
-  // small concurrency limiter.
   const finalEventIds = events.filter((e) => e.status === "final").map((e) => e.id);
-  const summaryResults = await Promise.all(
-    finalEventIds.map(async (id) => [id, await fetchSummaryRaw(sport, id)] as const),
-  );
-
-  const games: Record<string, unknown> = {};
-  for (const [id, raw] of summaryResults) games[id] = raw;
+  const games = await fetchGameSummaries(sport, finalEventIds);
 
   return {
     scoreboard: scoreboardRaw,

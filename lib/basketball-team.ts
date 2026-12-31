@@ -12,6 +12,7 @@ import {
   rawToBasketballData,
   transactionsSinceLastTeamGame,
   type BasketballData,
+  type BasketballRaw,
   type BasketballGameDetail,
 } from "./basketball-daily";
 import {
@@ -223,12 +224,14 @@ export async function loadBasketballTeamData(
   sport: BasketballLeagueSlug,
   slug: string,
   date: string,
-  opts?: { refetch?: boolean },
+  // `raw` lets the generate cron read the day's payload once and reuse it for
+  // every team; it runs 10-20MB, too big for the data cache.
+  opts?: { refetch?: boolean; raw?: BasketballRaw },
 ): Promise<BasketballTeamData> {
   const team = findTeam(sport, slug);
   if (!team) throw new Error(`unknown ${sport} team: ${slug}`);
 
-  const raw = await loadBasketballRawFor(sport, date, seasonFor(sport, date), opts);
+  const raw = opts?.raw ?? await loadBasketballRawFor(sport, date, seasonFor(sport, date), opts);
   const data = rawToBasketballData(raw, sport, date);
 
   // ESPN's abbreviation ("NY", "SA") disagrees with teams.ts ("NYK", "SAS"),

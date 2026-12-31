@@ -198,6 +198,21 @@ export async function fetchScoreboardRaw(
   return getJson(`${SCOREBOARD_BASE}/${espnSlugFor(league)}/scoreboard?dates=${espnDate}`);
 }
 
+// The plain college scoreboard lists only ESPN's featured games (13 of 77 men's
+// games on 2026-12-29), which left most teams without a box score or an email.
+// groups=50 is all of Division I. limit is well above the busiest night seen
+// (182 men's games on opening night, 2026-11-02). The pros have no such subset.
+export async function fetchFullScoreboardRaw(
+  league: BasketballLeagueSlug,
+  date: string,  // YYYY-MM-DD
+): Promise<unknown> {
+  if (!isCollegeBasketball(league)) return fetchScoreboardRaw(league, date);
+  const espnDate = date.replace(/-/g, "");
+  return getJson(
+    `${SCOREBOARD_BASE}/${espnSlugFor(league)}/scoreboard?dates=${espnDate}&groups=50&limit=500`,
+  );
+}
+
 // A window of scoreboard events across [startDate, endDate], each with its full
 // series + roundName context. The bracket/upcoming renderers use this to
 // surface playoff series that haven't started yet (e.g., next-round series

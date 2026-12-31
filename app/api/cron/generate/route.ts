@@ -10,6 +10,7 @@ import { upsertTeamDigest, hasSignoffForSeason } from "@/lib/team-digests";
 import { loadTeamEmailData, renderTeamEmailContent, teamPlayedGames, classifyTeamMode } from "@/lib/render-team-email";
 import { renderTeamWebContent } from "@/lib/render-team-web";
 import { loadBasketballTeamData } from "@/lib/basketball-team";
+import { loadBasketballRawFor } from "@/lib/basketball-daily";
 import { teamSlugForEspn } from "@/lib/basketball-links";
 import {
   renderBasketballTeamContent,
@@ -493,11 +494,13 @@ export async function GET(req: Request) {
           .filter((s): s is string => s != null),
       )];
     }
+    // The load above already refetched and stored the row, so this just reads it.
+    const bbRaw = bbPlayedSlugs.length > 0 ? await loadBasketballRawFor(sport, date, bb.season) : undefined;
     let bbTeamOk = 0;
     const bbTeamFails: string[] = [];
     for (const slug of bbPlayedSlugs) {
       try {
-        const td = await loadBasketballTeamData(sport, slug, date);
+        const td = await loadBasketballTeamData(sport, slug, date, { raw: bbRaw });
         await upsertTeamDigest({
           sport, team_slug: slug, date,
           has_game: true, mode: td.mode,
